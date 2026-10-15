@@ -279,3 +279,11 @@ export interface City {
   name: string;
   state?: string;
 }
+
+export interface AgentContact {
+  _id: string;
+  state: string;
+  phone: string;
+  isActive: boolean;
+  updatedAt?: string;
+}

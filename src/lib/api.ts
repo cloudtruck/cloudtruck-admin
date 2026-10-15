@@ -35,6 +35,7 @@ import type {
   OrgAddress,
   DeleteRequestPagination,
   Branch,
+  AgentContact,
   PlannedRoute,
   WalletTransaction,
   UnloadingTruck,
@@ -681,6 +682,19 @@ export const organizationSettingsApi = {
       '/organization/settings/deletion-policy',
       data
     ),
+};
+
+// Agent Contact APIs
+export const agentContactApi = {
+  list: () => api.get<ApiResponse<AgentContact[]>>('/agent-contacts'),
+
+  create: (data: Pick<AgentContact, 'state' | 'phone'>) =>
+    api.post<ApiResponse<AgentContact>>('/agent-contacts', data),
+
+  update: (id: string, data: Partial<Pick<AgentContact, 'state' | 'phone' | 'isActive'>>) =>
+    api.patch<ApiResponse<AgentContact>>(`/agent-contacts/${id}`, data),
+
+  delete: (id: string) => api.delete<ApiResponse<null>>(`/agent-contacts/${id}`),
 };
 
 // Branch APIs

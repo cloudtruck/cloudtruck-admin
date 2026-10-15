@@ -18,6 +18,7 @@ import {
   Building2,
   TicketCheck,
   MessageSquare,
+  Phone,
 } from 'lucide-react';
 
 interface NavItem {
@@ -104,6 +105,7 @@ const navigationItems: NavItem[] = [
       { label: 'Accounts', href: '/organization/accounts', icon: DollarSign },
       { label: 'Settings', href: '/organization/settings', icon: Settings },
       { label: 'Branches', href: '/organization/branches', icon: Building2 },
+      { label: 'Agent Contacts', href: '/organization/agent-contacts', icon: Phone },
     ],
   },
 ];
