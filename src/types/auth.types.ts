@@ -1,7 +1,7 @@
 export interface User {
   _id: string;
   email: string;
-  role: 'staff' | 'operations' | 'admin' | 'super-admin';
+  role: 'staff' | 'operations' | 'admin' | 'internal' | 'super-admin';
   name: string;
   phone?: string;
   status: 'active' | 'inactive' | 'blocked';

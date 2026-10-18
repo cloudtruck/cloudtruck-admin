@@ -166,7 +166,9 @@ export function EmployeeDetailDrawer({ isOpen, onClose, employee }: EmployeeDeta
                   {employee.permissions.map((permission, index) => (
                     <div key={index} className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-600" />
-                      <span className="text-sm text-gray-700">{permission}</span>
+                      <span className="text-sm text-gray-700">
+                        {typeof permission === 'string' ? permission : permission.key}
+                      </span>
                     </div>
                   ))}
                 </div>

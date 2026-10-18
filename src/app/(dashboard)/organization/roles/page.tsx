@@ -16,6 +16,9 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { RoleTemplateTable } from '@/components/organization/RoleTemplateTable';
 import { AddRoleTemplateModal } from '@/components/organization/AddRoleTemplateModal';
 import { useRoleTemplates } from '@/hooks/useRoleTemplates';
+import { usePermissions } from '@/contexts/PermissionsContext';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 const CATEGORIES = [
   { value: 'operations', label: 'Operations' },
@@ -27,11 +30,18 @@ const CATEGORIES = [
 ];
 
 export default function RoleTemplatesPage() {
+  const { hasPermission, loading } = usePermissions();
+  const router = useRouter();
+  useEffect(() => {
+    if (!loading && !hasPermission('staff.manage')) {
+      router.replace('/dashboard');
+    }
+  }, [loading, hasPermission, router]);
   const [category, setCategory] = useState<string>('all');
   const [isActive, setIsActive] = useState<string>('all');
   const [search, setSearch] = useState('');
   
-  const { templates: roleTemplates, loading, refetch } = useRoleTemplates({
+  const { templates: roleTemplates, loading: templatesLoading, refetch } = useRoleTemplates({
     category: category === 'all' ? undefined : category,
     isActive: isActive === 'all' ? undefined : isActive === 'active',
   });
@@ -130,7 +140,7 @@ export default function RoleTemplatesPage() {
             {/* Table */}
             <RoleTemplateTable
               roleTemplates={filteredTemplates}
-              loading={loading}
+              loading={templatesLoading}
               onRefetch={refetch}
             />
           </div>

@@ -21,11 +21,15 @@ import {
   Phone,
 } from 'lucide-react';
 
+import { usePermissions } from '@/contexts/PermissionsContext';
+
 interface NavItem {
   label: string;
   href: string;
   icon: React.ElementType;
   children?: NavItem[];
+  permission?: string; // permission key required (super-admin/internal bypass)
+  roles?: string[]; // allowed roles (if set)
 }
 
 const navigationItems: NavItem[] = [
@@ -100,12 +104,13 @@ const navigationItems: NavItem[] = [
     href: '/organization',
     icon: Building2,
     children: [
-      { label: 'Employees', href: '/organization/employees', icon: Users },
-      { label: 'Master Data', href: '/organization/master', icon: FileText },
-      { label: 'Accounts', href: '/organization/accounts', icon: DollarSign },
-      { label: 'Settings', href: '/organization/settings', icon: Settings },
-      { label: 'Branches', href: '/organization/branches', icon: Building2 },
-      { label: 'Agent Contacts', href: '/organization/agent-contacts', icon: Phone },
+      { label: 'Employees', href: '/organization/employees', icon: Users, permission: 'staff.read' },
+      { label: 'Roles', href: '/organization/roles', icon: Settings, permission: 'staff.manage' },
+      { label: 'Master Data', href: '/organization/master', icon: FileText, permission: 'master-data.read' },
+      { label: 'Accounts', href: '/organization/accounts', icon: DollarSign, permission: 'account.read' },
+      { label: 'Settings', href: '/organization/settings', icon: Settings, permission: 'organization.read' },
+      { label: 'Branches', href: '/organization/branches', icon: Building2, permission: 'staff.manage' },
+      { label: 'Agent Contacts', href: '/organization/agent-contacts', icon: Phone, permission: 'staff.read' },
     ],
   },
 ];
@@ -132,6 +137,39 @@ export function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+  const { hasPermission, isSuperAdmin, isInternal } = usePermissions();
+
+  const canShow = (item: NavItem): boolean => {
+    if (item.roles && item.roles.length && !item.roles.includes('*')) {
+      // roles not enforced via user role here; rely on permissions
+    }
+    if (item.permission) {
+      if (isSuperAdmin || isInternal) return true;
+      return hasPermission(item.permission);
+    }
+    return true;
+  };
+
+  const visibleNavigationItems = navigationItems
+    .map((item) => ({
+      ...item,
+      children: item.children?.filter(canShow),
+    }))
+    .filter((item) => {
+      if (!canShow(item)) return false;
+      if (item.children && item.children.length === 0 && item.children !== undefined) {
+        // hide parent if all children filtered out
+        // but parent itself may be a link; keep if it has href
+      }
+      return true;
+    })
+    // hide parents with no visible children (for grouped items)
+    .filter((item) => {
+      if (item.children) {
+        return item.children.length > 0;
+      }
+      return true;
+    });
 
   const toggleExpanded = (label: string) => {
     setExpandedItems((prev) =>
@@ -242,7 +280,7 @@ export function Sidebar() {
 
   return (
     <div className="flex flex-col h-full">
-      <nav className="flex-1 space-y-1 p-2">{navigationItems.map(renderNavItem)}</nav>
+      <nav className="flex-1 space-y-1 p-2">{visibleNavigationItems.map(renderNavItem)}</nav>
       <div className="p-2 border-t">{bottomNavigationItems.map(renderNavItem)}</div>
     </div>
   );

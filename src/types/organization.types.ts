@@ -26,9 +26,9 @@ export interface Staff {
   email: string;
   phone?: string;
   department?: string;
-  role: 'staff' | 'operations' | 'admin' | 'super-admin';
+  role: 'staff' | 'operations' | 'admin' | 'internal' | 'super-admin';
   roleTemplate?: RoleTemplate | string;
-  permissions: string[];
+  permissions: (string | Permission)[];
   status: 'active' | 'inactive' | 'blocked';
   branch?: string;
   createdAt: string;
