@@ -19,6 +19,7 @@ export interface ApiError {
 
 export interface ApiErrorResponse {
   response?: {
+    status?: number;
     data?: {
       message?: string;
       errors?: Array<{ field: string; message: string }>;

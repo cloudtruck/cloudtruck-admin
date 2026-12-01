@@ -684,8 +684,9 @@ function UsersTab({
       setShowForm(false);
       setForm({ name: '', phone: '', email: '' });
       toast.success('Contact person updated');
-    } catch {
-      toast.error('Failed to save contact');
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(e.response?.data?.message || 'Failed to save contact');
     } finally {
       setSaving(false);
     }

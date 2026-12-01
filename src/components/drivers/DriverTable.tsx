@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { DriverActions } from './DriverActions';
+import { formatPhone } from '@/lib/phone';
 import type { Driver, Pagination } from '@/types';
 import { format } from 'date-fns';
 import { ChevronDown, CheckCircle2, XCircle } from 'lucide-react';
@@ -152,7 +153,7 @@ export function DriverTable({
               </TableCell>
 
               {/* Mobile */}
-              <TableCell className="text-sm text-gray-700">{driver.phone || '—'}</TableCell>
+              <TableCell className="text-sm text-gray-700">{formatPhone(driver.phone) || '—'}</TableCell>
 
               {/* License No. */}
               <TableCell className="text-sm text-gray-700">{driver.licenseNumber || '—'}</TableCell>

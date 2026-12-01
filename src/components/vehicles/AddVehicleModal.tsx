@@ -38,6 +38,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { useMasterData } from '@/hooks/useMasterData';
 import { cn } from '@/lib/utils';
+import { formatPhone } from '@/lib/phone';
 import type { Driver, Supplier } from '@/types';
 
 const addVehicleSchema = z
@@ -297,7 +298,7 @@ export function AddVehicleModal({ onSuccess }: AddVehicleModalProps) {
                             {ownerKind === 'Driver'
                               ? drivers.map((d) => (
                                   <SelectItem key={d._id} value={d._id}>
-                                    {d.name} ({d.phone})
+                                    {d.name} ({formatPhone(d.phone)})
                                   </SelectItem>
                                 ))
                               : suppliers.map((s) => (

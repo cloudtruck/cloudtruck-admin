@@ -32,6 +32,7 @@ import type {
   Supplier,
 } from '@/types';
 import { useMasterData } from '@/hooks/useMasterData';
+import { formatPhone } from '@/lib/phone';
 
 type ActiveTab = 'Indent' | 'Direct Load';
 
@@ -388,7 +389,7 @@ export default function CreateIndentPage() {
   const driverOptions: SideSelectOption[] = drivers.map((d) => ({
     value: d._id,
     label: d.name,
-    sublabel: d.phone,
+    sublabel: formatPhone(d.phone),
   }));
 
   const trafficOptions: SideSelectOption[] = staffList.map((s) => ({

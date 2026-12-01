@@ -26,6 +26,7 @@ import { toast } from 'sonner';
 import type { Driver, Vehicle, Booking } from '@/types';
 import { Check, ChevronsUpDown, Loader2, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { normalizePhoneQuery } from '@/lib/phone';
 
 interface AssignDriverModalProps {
   isOpen: boolean;
@@ -134,10 +135,11 @@ export function AssignDriverModal({
     }
   };
 
+  const phoneQuery = normalizePhoneQuery(searchQuery);
   const filteredDrivers = drivers.filter(
     (driver) =>
       driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      driver.phone?.includes(searchQuery)
+      (!!phoneQuery && driver.phone?.replace(/\D/g, '').includes(phoneQuery))
   );
 
   return (

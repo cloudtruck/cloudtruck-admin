@@ -2,6 +2,7 @@
 
 import { Inbox, Search, FileText, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatPhone } from '@/lib/phone';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toCsvString, downloadCsv } from '@/lib/exportCsv';
@@ -220,7 +221,7 @@ export function DriverList({ drivers, loading }: DriverListProps) {
                     >
                       {d.name}
                     </Link>
-                    <span className="block text-gray-400 text-[10px]">{d.phone}</span>
+                    <span className="block text-gray-400 text-[10px]">{formatPhone(d.phone)}</span>
                   </Td>
                   <Td className="font-medium">{d.vehicleNumber || '—'}</Td>
                   <Td>{d.truckType || '—'}</Td>

@@ -125,7 +125,14 @@ export function SupplierDriverList({ supplierId }: SupplierDriverListProps) {
       await fetchDrivers();
     } catch (err: unknown) {
       const e = err as ApiErrorResponse;
-      toast.error(e.response?.data?.message || 'Failed to create driver');
+      const message = e.response?.data?.message;
+      if (e.response?.status === 409) {
+        toast.error(
+          `${message || 'A driver with this phone number already exists.'} This phone number is already registered as a driver.`
+        );
+      } else {
+        toast.error(message || 'Failed to create driver');
+      }
     } finally {
       setSubmitting(false);
     }

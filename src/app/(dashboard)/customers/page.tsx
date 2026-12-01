@@ -231,7 +231,11 @@ export default function CustomersPage() {
       setShowModal(false);
       setForm(EMPTY_FORM);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to add customer');
+      const fallback =
+        err?.response?.status === 409
+          ? 'A customer with this phone number already exists.'
+          : 'Failed to add customer';
+      toast.error(err?.response?.data?.message || fallback);
     } finally {
       setSubmitting(false);
     }

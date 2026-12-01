@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { X, Loader2, Search } from 'lucide-react';
 import { vehicleApi, driverApi, supplierApi } from '@/lib/api';
 import { toast } from 'sonner';
+import { formatPhone, normalizePhoneQuery } from '@/lib/phone';
 import { useMasterData } from '@/hooks/useMasterData';
 import type { Driver, Vehicle, Supplier } from '@/types';
 
@@ -159,11 +160,11 @@ export function EditVehicleModal({
     let initialDisplayName = '';
     if (ownerType === 'driver' && ownerRefItem && typeof ownerRefItem !== 'string') {
       const d = ownerRefItem as { name?: string; phone?: string };
-      initialDisplayName = d.name ? `${d.name}${d.phone ? ` (${d.phone})` : ''}` : '';
+      initialDisplayName = d.name ? `${d.name}${d.phone ? ` (${formatPhone(d.phone)})` : ''}` : '';
     } else if (ownerType === 'supplier' && ownerRefItem && typeof ownerRefItem !== 'string') {
       const s = ownerRefItem as { displayName?: string; companyName?: string; phone?: string };
       initialDisplayName = s.displayName
-        ? `${s.displayName}${s.companyName ? ` (${s.companyName})` : ''}${s.phone ? ` · ${s.phone}` : ''}`
+        ? `${s.displayName}${s.companyName ? ` (${s.companyName})` : ''}${s.phone ? ` · ${formatPhone(s.phone)}` : ''}`
         : '';
     }
     setOwnerDisplayName(initialDisplayName);
@@ -200,20 +201,22 @@ export function EditVehicleModal({
       setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
   // Combined owner results: drivers tagged with type, suppliers tagged with type
-  type OwnerOption = { id: string; type: 'driver' | 'supplier'; label: string; sub: string };
+  type OwnerOption = { id: string; type: 'driver' | 'supplier'; label: string; sub: string; rawPhone: string };
 
   const ownerOptions: OwnerOption[] = [
     ...drivers.map((d) => ({
       id: d._id,
       type: 'driver' as const,
       label: d.name,
-      sub: d.phone || '',
+      sub: formatPhone(d.phone),
+      rawPhone: d.phone || '',
     })),
     ...suppliers.map((s) => ({
       id: s._id,
       type: 'supplier' as const,
       label: s.displayName,
-      sub: [s.companyName, s.phone].filter(Boolean).join(' · '),
+      sub: [s.companyName, formatPhone(s.phone)].filter(Boolean).join(' · '),
+      rawPhone: s.phone || '',
     })),
   ];
 
@@ -221,7 +224,9 @@ export function EditVehicleModal({
     ? ownerOptions.filter(
         (o) =>
           o.label.toLowerCase().includes(ownerSearch.toLowerCase()) ||
-          o.sub.toLowerCase().includes(ownerSearch.toLowerCase())
+          o.sub.toLowerCase().includes(ownerSearch.toLowerCase()) ||
+          (!!normalizePhoneQuery(ownerSearch) &&
+            o.rawPhone.includes(normalizePhoneQuery(ownerSearch)))
       )
     : ownerOptions;
 
@@ -480,7 +485,7 @@ export function EditVehicleModal({
                               </span>
                               {opt.sub && (
                                 <span className="block text-xs text-gray-400 truncate">
-                                  {opt.sub}
+                                  {opt.type === 'driver' ? 'Driver' : 'Supplier'} · {opt.sub}
                                 </span>
                               )}
                             </span>

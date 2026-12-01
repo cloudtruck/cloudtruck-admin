@@ -42,14 +42,17 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // If error is 401 and we haven't retried yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Login endpoints return 401 for wrong credentials; let the caller show the error.
+    const isLoginRequest = originalRequest?.url?.includes('/auth/login');
+
+    if (error.response?.status === 401 && !isLoginRequest && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
         // Try to refresh the token
         const response = await axios.post(
           `${API_BASE_URL}/auth/refresh-token`,
-          {},
+          { scope: 'staff' },
           { withCredentials: true }
         );
 

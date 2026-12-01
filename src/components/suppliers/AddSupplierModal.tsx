@@ -45,8 +45,12 @@ export function AddSupplierModal({ onSuccess }: AddSupplierModalProps) {
       setForm(emptyForm);
       onSuccess();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      toast.error(e.response?.data?.message || 'Failed to create supplier');
+      const e = err as { response?: { status?: number; data?: { message?: string } } };
+      const fallback =
+        e.response?.status === 409
+          ? 'A supplier with this phone number already exists.'
+          : 'Failed to create supplier';
+      toast.error(e.response?.data?.message || fallback);
     } finally {
       setLoading(false);
     }

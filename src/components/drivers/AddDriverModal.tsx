@@ -73,8 +73,12 @@ export function AddDriverModal({ onSuccess }: AddDriverModalProps) {
       resetForm();
     } catch (error: unknown) {
       logger.error('Failed to create driver:', error);
-      const err = error as { response?: { data?: { message?: string } } };
-      toast.error(err.response?.data?.message || 'Failed to create driver');
+      const err = error as { response?: { status?: number; data?: { message?: string } } };
+      const fallback =
+        err.response?.status === 409
+          ? 'A driver with this phone number already exists.'
+          : 'Failed to create driver';
+      toast.error(err.response?.data?.message || fallback);
     } finally {
       setLoading(false);
     }

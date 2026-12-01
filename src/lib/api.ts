@@ -66,7 +66,7 @@ export const authApi = {
 
   logout: () => api.post<ApiResponse<null>>('/auth/logout'),
 
-  refreshToken: () => api.post<ApiResponse<{ accessToken: string }>>('/auth/refresh-token'),
+  refreshToken: () => api.post<ApiResponse<{ accessToken: string }>>('/auth/refresh-token', { scope: 'staff' }),
 
   getCurrentUser: () => api.get<ApiResponse<AuthResponse>>('/auth/me'),
 };
