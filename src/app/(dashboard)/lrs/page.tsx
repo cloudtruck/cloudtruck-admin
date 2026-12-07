@@ -25,6 +25,12 @@ import { bookingApi, staffApi, vehicleApi } from '@/lib/api';
 import { Booking, Staff } from '@/types';
 import { AssignConfirmModal, type MatchedVehicle } from '@/components/bookings/AssignConfirmModal';
 import { cn } from '@/lib/utils';
+import { PhoneLink } from '@/components/common/PhoneLink';
+import {
+  buildMatchedTruckParams,
+  splitMatchedVehicles,
+  type MatchedTruckParams,
+} from '@/lib/matched-trucks';
 import { toast } from 'sonner';
 import { CreateBookingModal } from '@/components/bookings/CreateBookingModal';
 import { ManageIndentModal } from '@/components/bookings/ManageIndentModal';
@@ -837,18 +843,8 @@ function MatchedTrucksModal({
     const { vehicleApi, bookingApi: bApi } = require('@/lib/api');
 
     Promise.all([
-      // Own: available vehicles matching truckType
-      vehicleApi.getAll({
-        limit: 50,
-        ...(booking.truckTypeNeeded ? { truckType: booking.truckTypeNeeded } : {}),
-        ...(booking.bodyType ? { bodyType: booking.bodyType } : {}),
-        ...(booking.weight?.value
-          ? {
-              minCapacity:
-                booking.weight.unit === 'kg' ? booking.weight.value / 1000 : booking.weight.value,
-            }
-          : {}),
-      }),
+      // Own + Market: same params as the row counts (see lib/matched-trucks)
+      vehicleApi.getAll(buildMatchedTruckParams(booking)),
       // Full booking for interestedDrivers + statusHistory
       bApi.getById(booking._id),
       // Unloading: trucks at destination whose dropCity matches this indent's pickupCity
@@ -860,12 +856,9 @@ function MatchedTrucksModal({
     ])
       .then(([vRes, bRes, uRes]: any[]) => {
         const vehicles: any[] = vRes?.data?.data?.vehicles || [];
-        setOwnVehicles(
-          vehicles.filter((v: any) => v.ownershipType === 'own' && v.availability === 'available')
-        );
-        setMarketVehicles(
-          vehicles.filter((v: any) => v.ownershipType !== 'own' && v.availability === 'available')
-        );
+        const { own, market } = splitMatchedVehicles(vehicles);
+        setOwnVehicles(own);
+        setMarketVehicles(market);
 
         const full = bRes?.data?.data;
         // Bidding: interestedDrivers populated or just IDs
@@ -879,6 +872,7 @@ function MatchedTrucksModal({
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     booking._id,
     booking.truckTypeNeeded,
@@ -1109,11 +1103,12 @@ function MatchedTrucksModal({
                 <td className="px-4 py-2.5">
                   <AssignBtn row={row} rowType="other" />
                 </td>
-                <td className="px-4 py-2.5 text-gray-700 font-medium">
-                  {row.name || row.user?.name || '—'}
+                <td className="px-4 py-2.5 text-gray-700">
+                  <div className="font-medium">{row.name || '—'}</div>
+                  <PhoneLink phone={row.phone} />
                 </td>
                 <td className="px-4 py-2.5 text-gray-600">
-                  {booking.supplierPrice ? `₹${booking.supplierPrice}` : '—'}
+                  {row.offeredPrice != null ? `₹${row.offeredPrice}` : '—'}
                 </td>
                 <td className="px-4 py-2.5 text-gray-600">{row.remark || row.notes || '—'}</td>
                 <td className="px-4 py-2.5 text-gray-500">{row.createdBy || '—'}</td>
@@ -1159,7 +1154,10 @@ function MatchedTrucksModal({
                   {row.vehicle?.vehicleNumber || '—'}
                 </td>
                 <td className="px-4 py-2.5 text-gray-600">{row.vehicle?.truckType || '—'}</td>
-                <td className="px-4 py-2.5 text-gray-600">{row.driver?.name || '—'}</td>
+                <td className="px-4 py-2.5 text-gray-600">
+                  {row.driver?.name || '—'}
+                  <PhoneLink phone={row.driver?.phone} />
+                </td>
                 <td className="px-4 py-2.5 text-gray-600">{row.dropCity || '—'}</td>
                 <td className="px-4 py-2.5">
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-700 capitalize">
@@ -1184,6 +1182,9 @@ function MatchedTrucksModal({
               Truck No
             </th>
             <th className="px-4 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase">
+              Driver
+            </th>
+            <th className="px-4 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase">
               Indent Expiry
             </th>
           </tr>
@@ -1195,6 +1196,23 @@ function MatchedTrucksModal({
                 <AssignBtn row={row} rowType="vehicle" />
               </td>
               <td className="px-4 py-2.5 text-gray-700 font-medium">{row.vehicleNumber || '—'}</td>
+              <td className="px-4 py-2.5 text-gray-600">
+                {row.currentDriver?.name ? (
+                  <>
+                    <div>{row.currentDriver.name}</div>
+                    <PhoneLink phone={row.currentDriver.phone} />
+                  </>
+                ) : row.ownerRef?.item ? (
+                  <>
+                    <div className="italic text-gray-400">
+                      Owner: {row.ownerRef.item.name || row.ownerRef.item.displayName}
+                    </div>
+                    <PhoneLink phone={row.ownerRef.item.phone} />
+                  </>
+                ) : (
+                  <span className="text-gray-400 italic">Unassigned</span>
+                )}
+              </td>
               <td className="px-4 py-2.5 text-gray-600">
                 {timeLeftStr(booking.expiryTime) || '—'}
               </td>
@@ -1414,32 +1432,52 @@ export default function LRsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [citiesKey]);
 
-  // Compute own/market matched truck counts — one fetch per unique truck type set
-  const truckTypesKey = [...new Set(bookings.map((b) => b.truckTypeNeeded).filter(Boolean))]
-    .sort()
-    .join(',');
+  // Own/market matched truck counts — same params and split as MatchedTrucksModal.
+  // One request per unique param set; recomputed when bookings change or a modal closes/assigns.
+  const [matchedRefresh, setMatchedRefresh] = useState(0);
+  const matchedCountsKey = bookings
+    .map((b) => `${b._id}|${JSON.stringify(buildMatchedTruckParams(b))}`)
+    .join(';');
   useEffect(() => {
     if (bookings.length === 0) return;
-    vehicleApi
-      .getAll({ limit: 200, status: 'available' } as any)
-      .then((res: any) => {
-        const vehicles: any[] = res?.data?.data?.vehicles || [];
-        // Build counts per booking based on matching truckType
-        const own: Record<string, number> = {};
-        const market: Record<string, number> = {};
-        bookings.forEach((b) => {
-          const matched = vehicles.filter(
-            (v: any) => !b.truckTypeNeeded || v.truckType === b.truckTypeNeeded
-          );
-          own[b._id] = matched.filter((v: any) => v.ownershipType === 'own').length;
-          market[b._id] = matched.filter((v: any) => v.ownershipType !== 'own').length;
+    const groups = new Map<string, { params: MatchedTruckParams; ids: string[] }>();
+    bookings.forEach((b) => {
+      const params = buildMatchedTruckParams(b);
+      const key = JSON.stringify(params);
+      const group = groups.get(key) ?? { params, ids: [] };
+      group.ids.push(b._id);
+      groups.set(key, group);
+    });
+    let cancelled = false;
+    Promise.all(
+      [...groups.values()].map(({ params, ids }) =>
+        vehicleApi
+          .getAll(params)
+          .then((res: any) => ({
+            ids,
+            split: splitMatchedVehicles(res?.data?.data?.vehicles || []),
+          }))
+          .catch(() => ({ ids, split: null }))
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      const own: Record<string, number> = {};
+      const market: Record<string, number> = {};
+      results.forEach(({ ids, split }) => {
+        if (!split) return;
+        ids.forEach((id) => {
+          own[id] = split.own.length;
+          market[id] = split.market.length;
         });
-        setOwnCounts(own);
-        setMarketCounts(market);
-      })
-      .catch(() => {});
+      });
+      setOwnCounts((prev) => ({ ...prev, ...own }));
+      setMarketCounts((prev) => ({ ...prev, ...market }));
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [truckTypesKey, bookings.length]);
+  }, [matchedCountsKey, matchedRefresh]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -1784,7 +1822,10 @@ export default function LRsPage() {
         <MatchedTrucksModal
           booking={truckModalTarget.booking}
           initialTab={truckModalTarget.tab}
-          onClose={() => setTruckModalTarget(null)}
+          onClose={() => {
+            setTruckModalTarget(null);
+            setMatchedRefresh((n) => n + 1);
+          }}
           onAssign={(vehicle) => {
             setVehicleAssignTarget({ booking: truckModalTarget!.booking, vehicle });
             setTruckModalTarget(null);
@@ -1800,6 +1841,7 @@ export default function LRsPage() {
           onClose={() => setVehicleAssignTarget(null)}
           onAssigned={() => {
             setVehicleAssignTarget(null);
+            setMatchedRefresh((n) => n + 1);
             fetchBookings();
           }}
         />
