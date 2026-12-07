@@ -30,7 +30,7 @@ const CATEGORIES = [
 ];
 
 export default function RoleTemplatesPage() {
-  const { hasPermission, loading } = usePermissions();
+  const { hasPermission, loading, isSuperAdmin } = usePermissions();
   const router = useRouter();
   useEffect(() => {
     if (!loading && !hasPermission('staff.manage')) {
@@ -74,7 +74,7 @@ export default function RoleTemplatesPage() {
               <RefreshCw className="h-4 w-4 mr-2" />
               Refresh
             </Button>
-            <AddRoleTemplateModal onSuccess={refetch} />
+            {isSuperAdmin && <AddRoleTemplateModal onSuccess={refetch} />}
           </div>
         }
       />

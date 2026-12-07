@@ -61,6 +61,9 @@ import {
 import { DeleteRequestQueue } from '@/components/organization/DeleteRequestQueue';
 import { DeleteRequestModal } from '@/components/organization/DeleteRequestModal';
 import { EditSettingModal } from '@/components/organization/EditSettingModal';
+import { AddressTab } from '@/components/organization/AddressTab';
+import { Tooltip } from '@/components/organization/Tooltip';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import SettingsTab from './settings/page';
 
 // ─── Tab definition ───────────────────────────────────────────────────────────
@@ -77,25 +80,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'settings', label: 'Settings' },
 ];
 
-// ─── Tooltip ─────────────────────────────────────────────────────────────────
-
-function Tooltip({ label, children }: { label: string; children: React.ReactNode }) {
-  const [show, setShow] = useState(false);
-  return (
-    <span
-      className="relative inline-flex"
-      onMouseEnter={() => setShow(true)}
-      onMouseLeave={() => setShow(false)}
-    >
-      {children}
-      {show && (
-        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 text-xs text-white bg-gray-800 rounded whitespace-nowrap z-50 pointer-events-none">
-          {label}
-        </span>
-      )}
-    </span>
-  );
-}
 
 // ─── Coming Soon ──────────────────────────────────────────────────────────────
 
@@ -213,102 +197,6 @@ function AccountsTab({
   );
 }
 
-// ─── Address Tab ─────────────────────────────────────────────────────────────
-
-function AddressTab({
-  addresses,
-  loading,
-  onEdit,
-  onDelete,
-  onSetPrimary,
-}: {
-  addresses: OrgAddress[];
-  loading?: boolean;
-  onEdit: (addr: OrgAddress) => void;
-  onDelete: (id: string) => void;
-  onSetPrimary: (id: string) => void;
-}) {
-  if (loading) {
-    return (
-      <div className="bg-white rounded border p-8 text-center text-sm text-gray-400">
-        Loading...
-      </div>
-    );
-  }
-
-  return (
-    <div className="bg-white rounded border overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-white border-b">
-            <TableHead className="text-xs font-semibold text-gray-600 w-16">Primary</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600 w-20">Action</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600">Name</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600">Address</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600">Account No</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600">GSTIN</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600">PAN</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600">Series</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {addresses.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="py-16">
-                <div className="flex flex-col items-center gap-2 text-gray-400">
-                  <Inbox className="h-8 w-8 opacity-30" />
-                  <span className="text-sm">No data</span>
-                </div>
-              </TableCell>
-            </TableRow>
-          ) : (
-            addresses.map((addr) => (
-              <TableRow key={addr._id} className="hover:bg-gray-50">
-                <TableCell className="py-2">
-                  <button
-                    onClick={() => onSetPrimary(addr._id)}
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors
-                    ${addr.isPrimary ? 'border-blue-500 bg-blue-500' : 'border-gray-300 hover:border-blue-400'}`}
-                  >
-                    {addr.isPrimary && <span className="w-2 h-2 rounded-full bg-white" />}
-                  </button>
-                </TableCell>
-                <TableCell className="py-2">
-                  <div className="flex items-center gap-1">
-                    <Tooltip label="Edit">
-                      <button
-                        className="text-blue-400 hover:text-blue-600 p-0.5"
-                        onClick={() => onEdit(addr)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    </Tooltip>
-                    <Tooltip label="Delete">
-                      <button
-                        className="text-red-400 hover:text-red-600 p-0.5"
-                        onClick={() => onDelete(addr._id)}
-                      >
-                        <XCircle className="h-3.5 w-3.5" />
-                      </button>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-                <TableCell className="text-sm font-medium text-gray-800">{addr.name}</TableCell>
-                <TableCell className="text-sm text-gray-700 max-w-xs truncate">
-                  {addr.address}
-                </TableCell>
-                <TableCell className="text-sm text-gray-700">{addr.accountNo || '—'}</TableCell>
-                <TableCell className="text-sm text-gray-700">{addr.gstin || '—'}</TableCell>
-                <TableCell className="text-sm text-gray-700">{addr.pan || '—'}</TableCell>
-                <TableCell className="text-sm text-gray-700">{addr.series || '—'}</TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
 
 // ─── Add Address Modal ────────────────────────────────────────────────────────
 
@@ -1807,6 +1695,7 @@ function TrafficCoordinatorModal({
 }
 
 export default function OrganisationPage() {
+  const { isSuperAdmin } = usePermissions();
   const [activeTab, setActiveTab] = useState<Tab>('branches');
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [editingLane, setEditingLane] = useState<MasterData | null>(null);
@@ -1871,7 +1760,7 @@ export default function OrganisationPage() {
     if (activeTab === 'employees') return <AddEmployeeModal onSuccess={refetchEmployees} />;
     if (activeTab === 'accounts') return <AddAccountModal />;
     if (activeTab === 'address')
-      return (
+      return isSuperAdmin ? (
         <Button
           size="sm"
           className="h-8 text-sm gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
@@ -1879,7 +1768,7 @@ export default function OrganisationPage() {
         >
           <Plus className="h-3.5 w-3.5" /> Add Address
         </Button>
-      );
+      ) : null;
     if (activeTab === 'lane')
       return (
         <AddLaneModal
@@ -1979,6 +1868,7 @@ export default function OrganisationPage() {
           <AddressTab
             addresses={addresses}
             loading={addressesLoading}
+            canManage={isSuperAdmin}
             onEdit={setEditingAddress}
             onDelete={(id) => {
               const addr = addresses.find((a) => a._id === id);
@@ -1986,7 +1876,7 @@ export default function OrganisationPage() {
             }}
             onSetPrimary={setPrimaryAddress}
           />
-          {showAddAddress && (
+          {isSuperAdmin && showAddAddress && (
             <AddAddressModal onClose={() => setShowAddAddress(false)} onSubmit={createAddress} />
           )}
         </>
