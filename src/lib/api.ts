@@ -28,6 +28,7 @@ import type {
   ParsedEwayBillFields,
   PartBHistoryEntry,
   Staff,
+  Permission,
   RoleTemplate,
   MasterData,
   Account,
@@ -539,6 +540,11 @@ export const ewayBillApi = {
 // ============================================================================
 // Organization APIs
 // ============================================================================
+
+// Permission APIs
+export const permissionApi = {
+  list: () => api.get<ApiResponse<Permission[]>>('/permissions'),
+};
 
 // Role Template APIs
 export const roleTemplateApi = {
