@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { logger } from '@/lib/logger';
-import { API_BASE_URL } from '@/lib/constants';
+import { permissionApi } from '@/lib/api';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -42,12 +42,10 @@ export function PermissionSelector({ selectedPermissions, onChange }: Permission
   const fetchPermissions = async () => {
     try {
       setLoading(true);
-      // Fetch from backend - you may need to add this endpoint
-      const response = await fetch(`${API_BASE_URL}/permissions`);
-      const data = await response.json();
+      const response = await permissionApi.list();
 
-      if (data.success && data.data) {
-        setPermissions(data.data);
+      if (response.data.success && response.data.data) {
+        setPermissions(response.data.data);
       }
     } catch (error) {
       logger.error('Error fetching permissions:', error);
