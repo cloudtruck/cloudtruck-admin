@@ -1,17 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 // src/lib/env.ts validates these at import time; vitest does not load .env.
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_API_URL = 'http://localhost:5000/api/v1';
   process.env.NEXT_PUBLIC_WS_URL = 'http://localhost:5000';
 });
-
-const listMock = vi.hoisted(() => vi.fn());
-
-vi.mock('../src/lib/api', () => ({
-  permissionApi: { list: listMock },
-}));
 
 import { PermissionSelector } from '../src/components/organization/PermissionSelector';
 
@@ -22,38 +16,42 @@ const permissions = [
 ];
 
 describe('PermissionSelector', () => {
-  beforeEach(() => {
-    listMock.mockReset();
-  });
+  it('lists the resources of the permissions it is given', () => {
+    render(
+      <PermissionSelector
+        permissions={permissions}
+        loading={false}
+        selectedPermissions={[]}
+        onChange={() => {}}
+      />
+    );
 
-  it('loads permissions through the authenticated API client and lists their resources', async () => {
-    listMock.mockResolvedValue({ data: { success: true, message: 'ok', data: permissions } });
-
-    render(<PermissionSelector selectedPermissions={[]} onChange={() => {}} />);
-
-    expect(await screen.findByText('booking')).toBeTruthy();
+    expect(screen.getByText('booking')).toBeTruthy();
     expect(screen.getByText('finance')).toBeTruthy();
-    expect(listMock).toHaveBeenCalledTimes(1);
   });
 
-  it('Select All selects every permission id', async () => {
-    listMock.mockResolvedValue({ data: { success: true, message: 'ok', data: permissions } });
+  it('Select All selects every permission id', () => {
     const onChange = vi.fn();
 
-    render(<PermissionSelector selectedPermissions={[]} onChange={onChange} />);
+    render(
+      <PermissionSelector
+        permissions={permissions}
+        loading={false}
+        selectedPermissions={[]}
+        onChange={onChange}
+      />
+    );
 
-    await screen.findByText('booking');
     fireEvent.click(screen.getByRole('button', { name: /select all/i }));
 
     expect(onChange).toHaveBeenCalledWith(['p1', 'p2', 'p3']);
   });
 
-  it('shows the empty state when the request fails', async () => {
-    listMock.mockRejectedValue(new Error('401'));
+  it('shows the empty state when there are no permissions', () => {
+    render(
+      <PermissionSelector permissions={[]} loading={false} selectedPermissions={[]} onChange={() => {}} />
+    );
 
-    render(<PermissionSelector selectedPermissions={[]} onChange={() => {}} />);
-
-    await waitFor(() => expect(listMock).toHaveBeenCalled());
-    expect(await screen.findByText(/No permissions found/)).toBeTruthy();
+    expect(screen.getByText(/No permissions found/)).toBeTruthy();
   });
 });

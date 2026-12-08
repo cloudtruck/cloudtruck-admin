@@ -45,17 +45,18 @@ export function RoleTemplateDetailDrawer({
   return (
     <Sheet open={true} onOpenChange={onClose}>
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle className="flex items-center justify-between">
-            <span>{template.templateName}</span>
-            <Button onClick={onEdit} size="sm" variant="outline">
+        {/* pr-14 keeps the title and Edit clear of the sheet's close button */}
+        <SheetHeader className="px-6 pt-6 pr-14 pb-2">
+          <div className="flex items-center justify-between gap-3">
+            <SheetTitle className="text-lg">{template.templateName}</SheetTitle>
+            <Button onClick={onEdit} size="sm" variant="outline" className="shrink-0">
               <Edit className="h-4 w-4 mr-2" />
               Edit
             </Button>
-          </SheetTitle>
+          </div>
         </SheetHeader>
 
-        <div className="mt-6 space-y-6">
+        <div className="px-6 pb-6 space-y-6">
           {/* Overview */}
           <div>
             <h3 className="text-sm font-medium text-gray-500 mb-3">Overview</h3>

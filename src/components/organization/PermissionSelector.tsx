@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { logger } from '@/lib/logger';
-import { permissionApi } from '@/lib/api';
+import { useState } from 'react';
+import type { Permission } from '@/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -16,43 +15,20 @@ import {
 import { Search, CheckSquare, Square } from 'lucide-react';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 
-interface Permission {
-  _id: string;
-  key: string;
-  name: string;
-  description?: string;
-  resource: string;
-  action: string;
-}
-
 interface PermissionSelectorProps {
+  permissions: Permission[];
+  loading: boolean;
   selectedPermissions: string[];
   onChange: (permissions: string[]) => void;
 }
 
-export function PermissionSelector({ selectedPermissions, onChange }: PermissionSelectorProps) {
-  const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [loading, setLoading] = useState(true);
+export function PermissionSelector({
+  permissions,
+  loading,
+  selectedPermissions,
+  onChange,
+}: PermissionSelectorProps) {
   const [search, setSearch] = useState('');
-
-  useEffect(() => {
-    fetchPermissions();
-  }, []);
-
-  const fetchPermissions = async () => {
-    try {
-      setLoading(true);
-      const response = await permissionApi.list();
-
-      if (response.data.success && response.data.data) {
-        setPermissions(response.data.data);
-      }
-    } catch (error) {
-      logger.error('Error fetching permissions:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Group permissions by resource
   const permissionsByResource = permissions.reduce(
