@@ -25,6 +25,7 @@ import { RoleTemplateDetailDrawer } from './RoleTemplateDetailDrawer';
 import { roleTemplateApi } from '@/lib/api';
 import { toast } from 'sonner';
 import type { RoleTemplate, ApiErrorResponse } from '@/types';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,6 +53,8 @@ const categoryColors: Record<string, string> = {
 };
 
 export function RoleTemplateTable({ roleTemplates, loading, onRefetch }: RoleTemplateTableProps) {
+  // Only super-admin may edit or delete templates; staff.manage holders can view them.
+  const { isSuperAdmin } = usePermissions();
   const [editingTemplate, setEditingTemplate] = useState<RoleTemplate | null>(null);
   const [viewingTemplate, setViewingTemplate] = useState<RoleTemplate | null>(null);
   const [deletingTemplate, setDeletingTemplate] = useState<RoleTemplate | null>(null);
@@ -139,7 +142,7 @@ export function RoleTemplateTable({ roleTemplates, loading, onRefetch }: RoleTem
                 <TableCell className="text-right">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm">
+                      <Button variant="ghost" size="sm" aria-label="Template actions">
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -148,18 +151,22 @@ export function RoleTemplateTable({ roleTemplates, loading, onRefetch }: RoleTem
                         <Eye className="mr-2 h-4 w-4" />
                         View Details
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setEditingTemplate(template)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onClick={() => setDeletingTemplate(template)}
-                        className="text-red-600"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem>
+                      {isSuperAdmin && (
+                        <>
+                          <DropdownMenuItem onClick={() => setEditingTemplate(template)}>
+                            <Edit className="mr-2 h-4 w-4" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => setDeletingTemplate(template)}
+                            className="text-red-600"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

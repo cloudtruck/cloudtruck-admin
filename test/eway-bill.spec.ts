@@ -13,7 +13,7 @@ describe('ewayBillApi', () => {
     vi.spyOn(api, 'post').mockResolvedValueOnce(mockResponse as any);
 
     const res = await ewayBillApi.sync(mockId);
-    expect(api.post).toHaveBeenCalledWith(`/eway-bills/${mockId}/sync`, {});
+    expect(api.post).toHaveBeenCalledWith('/eway-bills/sync', { ewayBillNumber: mockId });
     expect(res.data.data.ewayBillNumber).toBe(mockId);
   });
 
