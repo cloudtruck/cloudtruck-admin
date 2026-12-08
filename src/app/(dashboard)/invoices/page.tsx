@@ -1681,6 +1681,9 @@ function MatchedTrucksModal({
                 Supplier
               </th>
               <th className="px-4 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase">
+                Phone
+              </th>
+              <th className="px-4 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase">
                 Truck No
               </th>
               <th className="px-4 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase">
@@ -1706,6 +1709,10 @@ function MatchedTrucksModal({
                     v.ownerRef?.item?.name ||
                     v.owner?.name ||
                     '—'}
+                </td>
+                <td className="px-4 py-2.5 text-gray-600">
+                  <PhoneLink phone={v.ownerRef?.item?.phone} />
+                  {!v.ownerRef?.item?.phone && '—'}
                 </td>
                 <td className="px-4 py-2.5 text-gray-700 font-medium">{v.vehicleNumber || '—'}</td>
                 <td className="px-4 py-2.5 text-gray-600">{v.truckType || '—'}</td>

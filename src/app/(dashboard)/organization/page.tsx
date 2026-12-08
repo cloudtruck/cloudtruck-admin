@@ -13,6 +13,7 @@ import { EditLaneModal } from '@/components/organization/EditLaneModal';
 import { EditAddressModal } from '@/components/organization/EditAddressModal';
 import { EditBranchModal } from '@/components/organization/EditBranchModal';
 import { AddMasterDataModal } from '@/components/organization/AddMasterDataModal';
+import { RoleTemplatesPanel } from '@/components/organization/RoleTemplatesPanel';
 import { EditMasterDataModal } from '@/components/organization/EditMasterDataModal';
 import { useBranches } from '@/hooks/useBranches';
 import { useEmployees } from '@/hooks/useEmployees';
@@ -68,7 +69,15 @@ import SettingsTab from './settings/page';
 
 // ─── Tab definition ───────────────────────────────────────────────────────────
 
-type Tab = 'branches' | 'employees' | 'accounts' | 'address' | 'lane' | 'master' | 'settings';
+type Tab =
+  | 'branches'
+  | 'employees'
+  | 'accounts'
+  | 'address'
+  | 'lane'
+  | 'master'
+  | 'roles'
+  | 'settings';
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'branches', label: 'Branches' },
@@ -77,6 +86,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'address', label: 'Address' },
   { key: 'lane', label: 'Lane' },
   { key: 'master', label: 'Master' },
+  { key: 'roles', label: 'Roles' },
   { key: 'settings', label: 'Settings' },
 ];
 
@@ -1695,7 +1705,7 @@ function TrafficCoordinatorModal({
 }
 
 export default function OrganisationPage() {
-  const { isSuperAdmin } = usePermissions();
+  const { isSuperAdmin, hasPermission } = usePermissions();
   const [activeTab, setActiveTab] = useState<Tab>('branches');
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [editingLane, setEditingLane] = useState<MasterData | null>(null);
@@ -1786,7 +1796,7 @@ export default function OrganisationPage() {
       <div className="flex items-center justify-between mb-1">
         {/* Tabs */}
         <div className="flex items-end gap-0">
-          {TABS.map((tab) => {
+          {TABS.filter((tab) => tab.key !== 'roles' || hasPermission('staff.manage')).map((tab) => {
             const badge =
               tab.key === 'branches' ? branchCount : tab.key === 'employees' ? employeeCount : 0;
             return (
@@ -1917,6 +1927,7 @@ export default function OrganisationPage() {
           }}
         />
       )}
+      {activeTab === 'roles' && <RoleTemplatesPanel />}
       {activeTab === 'settings' && <SettingsTab />}
 
       {/* ── Modals ──────────────────────────────────────────────────────── */}
