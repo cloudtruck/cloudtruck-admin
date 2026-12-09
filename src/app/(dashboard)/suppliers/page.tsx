@@ -17,6 +17,7 @@ import { AddSupplierModal } from '@/components/suppliers/AddSupplierModal';
 import { DriverTable } from '@/components/drivers/DriverTable';
 import { AddDriverModal } from '@/components/drivers/AddDriverModal';
 import { useSuppliers } from '@/hooks/useSuppliers';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import { useSupplierStore } from '@/store/supplierStore';
 import { useDrivers } from '@/hooks/useDrivers';
 import { useDriverStore } from '@/store/driverStore';
@@ -25,6 +26,7 @@ import { useState } from 'react';
 
 function SuppliersTab() {
   const { suppliers, loading, refetch } = useSuppliers();
+  const { hasPermission } = usePermissions();
   const { filters, setFilters, clearFilters, pagination } = useSupplierStore();
   const [searchInput, setSearchInput] = useState(filters.search || '');
 
@@ -76,9 +78,11 @@ function SuppliersTab() {
             <X className="h-3.5 w-3.5 mr-1" /> Clear
           </Button>
         )}
-        <div className="ml-auto">
-          <AddSupplierModal onSuccess={refetch} />
-        </div>
+        {hasPermission('supplier.create') && (
+          <div className="ml-auto">
+            <AddSupplierModal onSuccess={refetch} />
+          </div>
+        )}
       </div>
       <SupplierTable
         suppliers={suppliers}

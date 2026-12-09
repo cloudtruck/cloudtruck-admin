@@ -17,6 +17,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Truck, Plus, LogOut, Settings } from 'lucide-react';
+import { usePermissions } from '@/contexts/PermissionsContext';
+import { isPathAllowed, type Access } from '@/lib/route-permissions';
 
 const navItems = [
   { label: 'Dashboard', href: '/dashboard' },
@@ -36,6 +38,10 @@ export function TopNav() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
   const router = useRouter();
+  const { hasPermission, hasAnyPermission, isSuperAdmin, isInternal } = usePermissions();
+
+  const access: Access = { hasPermission, hasAnyPermission, isSuperAdmin, isInternal };
+  const visibleNavItems = navItems.filter((item) => isPathAllowed(item.href, access));
 
   const handleLogout = () => {
     logout();
@@ -60,18 +66,20 @@ export function TopNav() {
         </div>
 
         {/* + Indent Button */}
-        <Button
-          size="sm"
-          onClick={() => router.push('/bookings/create')}
-          className="relative z-10 bg-gray-900 hover:bg-gray-700 text-white shrink-0 h-7 px-3 text-xs font-semibold rounded-full"
-        >
-          <Plus className="h-3 w-3 mr-1" />
-          Indent
-        </Button>
+        {hasPermission('booking.create') && (
+          <Button
+            size="sm"
+            onClick={() => router.push('/bookings/create')}
+            className="relative z-10 bg-gray-900 hover:bg-gray-700 text-white shrink-0 h-7 px-3 text-xs font-semibold rounded-full"
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            Indent
+          </Button>
+        )}
 
         {/* Nav Items */}
         <nav className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-          {navItems.map((item) => (
+          {visibleNavItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}

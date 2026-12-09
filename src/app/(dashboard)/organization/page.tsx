@@ -65,30 +65,12 @@ import { EditSettingModal } from '@/components/organization/EditSettingModal';
 import { AddressTab } from '@/components/organization/AddressTab';
 import { Tooltip } from '@/components/organization/Tooltip';
 import { usePermissions } from '@/contexts/PermissionsContext';
+import { visibleOrgTabs, type OrgTab } from '@/lib/organization-tabs';
 import SettingsTab from './settings/page';
 
 // ─── Tab definition ───────────────────────────────────────────────────────────
 
-type Tab =
-  | 'branches'
-  | 'employees'
-  | 'accounts'
-  | 'address'
-  | 'lane'
-  | 'master'
-  | 'roles'
-  | 'settings';
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'branches', label: 'Branches' },
-  { key: 'employees', label: 'Employees' },
-  { key: 'accounts', label: 'Accounts' },
-  { key: 'address', label: 'Address' },
-  { key: 'lane', label: 'Lane' },
-  { key: 'master', label: 'Master' },
-  { key: 'roles', label: 'Roles' },
-  { key: 'settings', label: 'Settings' },
-];
+type Tab = OrgTab['key'];
 
 
 // ─── Coming Soon ──────────────────────────────────────────────────────────────
@@ -107,12 +89,14 @@ function ComingSoon({ label }: { label: string }) {
 function AccountsTab({
   accounts,
   loading,
+  canManage,
   onEdit,
   onSetPrimary,
   onDelete,
 }: {
   accounts: Account[];
   loading: boolean;
+  canManage: boolean;
   onEdit: (account: Account) => void;
   onSetPrimary: (id: string) => Promise<boolean>;
   onDelete: (id: string) => void;
@@ -130,8 +114,12 @@ function AccountsTab({
       <Table>
         <TableHeader>
           <TableRow className="bg-white border-b">
-            <TableHead className="text-xs font-semibold text-gray-600">Primary Account</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-600">Action</TableHead>
+            {canManage && (
+              <TableHead className="text-xs font-semibold text-gray-600">Primary Account</TableHead>
+            )}
+            {canManage && (
+              <TableHead className="text-xs font-semibold text-gray-600">Action</TableHead>
+            )}
             <TableHead className="text-xs font-semibold text-gray-600">Beneficiary Name</TableHead>
             <TableHead className="text-xs font-semibold text-gray-600">Bank Name</TableHead>
             <TableHead className="text-xs font-semibold text-gray-600">Account No</TableHead>
@@ -142,7 +130,7 @@ function AccountsTab({
         <TableBody>
           {accounts.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="py-16">
+              <TableCell colSpan={canManage ? 7 : 5} className="py-16">
                 <div className="flex flex-col items-center gap-2 text-gray-400">
                   <Inbox className="h-8 w-8 opacity-30" />
                   <span className="text-sm">No data</span>
@@ -153,41 +141,45 @@ function AccountsTab({
             accounts.map((account) => (
               <TableRow key={account._id} className="hover:bg-gray-50">
                 {/* Primary Account toggle */}
-                <TableCell className="py-2">
-                  <button
-                    onClick={() => onSetPrimary(account._id)}
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors
-                      ${
-                        account.isPrimary
-                          ? 'border-blue-500 bg-blue-500'
-                          : 'border-gray-300 hover:border-blue-400'
-                      }`}
-                  >
-                    {account.isPrimary && <span className="w-2 h-2 rounded-full bg-white" />}
-                  </button>
-                </TableCell>
+                {canManage && (
+                  <TableCell className="py-2">
+                    <button
+                      onClick={() => onSetPrimary(account._id)}
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors
+                        ${
+                          account.isPrimary
+                            ? 'border-blue-500 bg-blue-500'
+                            : 'border-gray-300 hover:border-blue-400'
+                        }`}
+                    >
+                      {account.isPrimary && <span className="w-2 h-2 rounded-full bg-white" />}
+                    </button>
+                  </TableCell>
+                )}
 
                 {/* Action */}
-                <TableCell className="py-2">
-                  <div className="flex items-center gap-1">
-                    <Tooltip label="Edit">
-                      <button
-                        className="text-blue-400 hover:text-blue-600 p-0.5"
-                        onClick={() => onEdit(account)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    </Tooltip>
-                    <Tooltip label="Delete">
-                      <button
-                        className="text-red-400 hover:text-red-600 p-0.5"
-                        onClick={() => onDelete(account._id)}
-                      >
-                        <XCircle className="h-3.5 w-3.5" />
-                      </button>
-                    </Tooltip>
-                  </div>
-                </TableCell>
+                {canManage && (
+                  <TableCell className="py-2">
+                    <div className="flex items-center gap-1">
+                      <Tooltip label="Edit">
+                        <button
+                          className="text-blue-400 hover:text-blue-600 p-0.5"
+                          onClick={() => onEdit(account)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                      </Tooltip>
+                      <Tooltip label="Delete">
+                        <button
+                          className="text-red-400 hover:text-red-600 p-0.5"
+                          onClick={() => onDelete(account._id)}
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                        </button>
+                      </Tooltip>
+                    </div>
+                  </TableCell>
+                )}
 
                 <TableCell className="text-sm text-gray-800 font-medium">
                   {account.accountHolderName}
@@ -1368,12 +1360,14 @@ function EmployeesTab({
   employees,
   loading,
   pagination,
+  canManage,
   onRefresh,
   onDeactivate,
 }: {
   employees: Staff[];
   loading: boolean;
   pagination: Pagination;
+  canManage: boolean;
   onRefresh: () => void;
   onDeactivate: (id: string) => Promise<void>;
 }) {
@@ -1484,7 +1478,7 @@ function EmployeesTab({
                               Cancel
                             </button>
                           </span>
-                        ) : (
+                        ) : canManage ? (
                           <Tooltip label={emp.status === 'inactive' ? 'Activate' : 'Deactivate'}>
                             <button
                               className="text-red-400 hover:text-red-600 p-0.5 disabled:opacity-40"
@@ -1494,7 +1488,7 @@ function EmployeesTab({
                               <XCircle className="h-3.5 w-3.5" />
                             </button>
                           </Tooltip>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   </TableCell>
@@ -1705,8 +1699,13 @@ function TrafficCoordinatorModal({
 }
 
 export default function OrganisationPage() {
-  const { isSuperAdmin, hasPermission } = usePermissions();
+  const { isSuperAdmin, isInternal, hasPermission } = usePermissions();
+  const visibleTabs = visibleOrgTabs(hasPermission);
   const [activeTab, setActiveTab] = useState<Tab>('branches');
+  const effectiveTab: Tab =
+    visibleTabs.some((tab) => tab.key === activeTab)
+      ? activeTab
+      : (visibleTabs[0]?.key ?? 'branches');
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [editingLane, setEditingLane] = useState<MasterData | null>(null);
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
@@ -1729,14 +1728,16 @@ export default function OrganisationPage() {
     deleteBranch,
     setBranchManager,
     setTrafficCoordinator,
-  } = useBranches();
+  } = useBranches(undefined, { enabled: hasPermission('staff.manage') });
   const {
     employees,
     loading: employeesLoading,
     refetch: refetchEmployees,
     updateEmployee,
-  } = useEmployees();
-  const { accounts, loading: accountsLoading, setPrimaryAccount, updateAccount } = useAccounts();
+  } = useEmployees({ enabled: hasPermission('staff.read') });
+  const { accounts, loading: accountsLoading, setPrimaryAccount, updateAccount } = useAccounts({
+    enabled: effectiveTab === 'accounts',
+  });
   const {
     addresses,
     loading: addressesLoading,
@@ -1744,18 +1745,24 @@ export default function OrganisationPage() {
     updateAddress,
     deleteAddress,
     setPrimaryAddress,
-  } = useAddress();
+  } = useAddress({ enabled: effectiveTab === 'address' });
   const { createDeleteRequest } = useDeleteRequests({ autoFetch: false });
-  const { data: materialTypes, refetch: refetchMaterialTypes } = useMasterData('material-type');
-  const { data: truckTypes, refetch: refetchTruckTypes } = useMasterData('truck-type');
-  const { data: chargeTypes, refetch: refetchChargeTypes } = useMasterData('charge-type');
-  const { data: locations } = useMasterData('location');
+  const { data: materialTypes, refetch: refetchMaterialTypes } = useMasterData('material-type', {
+    enabled: effectiveTab === 'master',
+  });
+  const { data: truckTypes, refetch: refetchTruckTypes } = useMasterData('truck-type', {
+    enabled: effectiveTab === 'lane' || effectiveTab === 'master',
+  });
+  const { data: chargeTypes, refetch: refetchChargeTypes } = useMasterData('charge-type', {
+    enabled: effectiveTab === 'master',
+  });
+  const { data: locations } = useMasterData('location', { enabled: effectiveTab === 'lane' });
   const {
     data: lanes,
     loading: lanesLoading,
     refetch: refetchLanes,
     deleteItem: deleteLane,
-  } = useMasterData('lane');
+  } = useMasterData('lane', { enabled: effectiveTab === 'lane' });
   const { pagination } = useEmployeeStore();
 
   const branchCount = branches.length;
@@ -1766,10 +1773,13 @@ export default function OrganisationPage() {
   };
 
   const headerButton = () => {
-    if (activeTab === 'branches') return <AddBranchModal />;
-    if (activeTab === 'employees') return <AddEmployeeModal onSuccess={refetchEmployees} />;
-    if (activeTab === 'accounts') return <AddAccountModal />;
-    if (activeTab === 'address')
+    if (effectiveTab === 'branches')
+      return hasPermission('staff.manage') ? <AddBranchModal /> : null;
+    if (effectiveTab === 'employees')
+      return isInternal || isSuperAdmin ? <AddEmployeeModal onSuccess={refetchEmployees} /> : null;
+    if (effectiveTab === 'accounts')
+      return hasPermission('staff.manage') ? <AddAccountModal /> : null;
+    if (effectiveTab === 'address')
       return isSuperAdmin ? (
         <Button
           size="sm"
@@ -1779,16 +1789,25 @@ export default function OrganisationPage() {
           <Plus className="h-3.5 w-3.5" /> Add Address
         </Button>
       ) : null;
-    if (activeTab === 'lane')
-      return (
+    if (effectiveTab === 'lane')
+      return hasPermission('staff.manage') ? (
         <AddLaneModal
           locations={locations.filter((l) => l.isActive)}
           truckTypes={truckTypes.filter((t) => t.isActive)}
           onSuccess={refetchLanes}
         />
-      );
+      ) : null;
     return null;
   };
+
+  if (visibleTabs.length === 0) {
+    return (
+      <div className="bg-white rounded border p-8 flex flex-col items-center gap-3 text-gray-400">
+        <Inbox className="h-8 w-8 opacity-30" />
+        <p className="text-sm">No organization sections available</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-0">
@@ -1796,7 +1815,7 @@ export default function OrganisationPage() {
       <div className="flex items-center justify-between mb-1">
         {/* Tabs */}
         <div className="flex items-end gap-0">
-          {TABS.filter((tab) => tab.key !== 'roles' || hasPermission('staff.manage')).map((tab) => {
+          {visibleTabs.map((tab) => {
             const badge =
               tab.key === 'branches' ? branchCount : tab.key === 'employees' ? employeeCount : 0;
             return (
@@ -1805,7 +1824,7 @@ export default function OrganisationPage() {
                 onClick={() => setActiveTab(tab.key)}
                 className={`relative px-4 py-2.5 text-sm font-medium transition-colors flex items-center gap-1.5
                   ${
-                    activeTab === tab.key
+                    effectiveTab === tab.key
                       ? 'text-blue-600 border-b-2 border-blue-600'
                       : 'text-gray-500 hover:text-gray-700 border-b-2 border-transparent'
                   }`}
@@ -1829,7 +1848,7 @@ export default function OrganisationPage() {
       <div className="border-b mb-4" />
 
       {/* ── Tab content ─────────────────────────────────────────────────── */}
-      {activeTab === 'branches' && (
+      {effectiveTab === 'branches' && (
         <BranchesTab
           branches={branches}
           loading={branchesLoading}
@@ -1843,11 +1862,12 @@ export default function OrganisationPage() {
           onSetTraffic={setTrafficBranch}
         />
       )}
-      {activeTab === 'employees' && (
+      {effectiveTab === 'employees' && (
         <EmployeesTab
           employees={employees}
           loading={employeesLoading}
           pagination={pagination}
+          canManage={isInternal || isSuperAdmin}
           onRefresh={refetchEmployees}
           onDeactivate={async (id) => {
             const emp = employees.find((e) => e._id === id);
@@ -1856,10 +1876,11 @@ export default function OrganisationPage() {
           }}
         />
       )}
-      {activeTab === 'accounts' && (
+      {effectiveTab === 'accounts' && (
         <AccountsTab
           accounts={accounts}
           loading={accountsLoading}
+          canManage={hasPermission('staff.manage')}
           onEdit={setEditingAccount}
           onSetPrimary={setPrimaryAccount}
           onDelete={(id) => {
@@ -1873,7 +1894,7 @@ export default function OrganisationPage() {
           }}
         />
       )}
-      {activeTab === 'address' && (
+      {effectiveTab === 'address' && (
         <>
           <AddressTab
             addresses={addresses}
@@ -1891,7 +1912,7 @@ export default function OrganisationPage() {
           )}
         </>
       )}
-      {activeTab === 'lane' && (
+      {effectiveTab === 'lane' && (
         <>
           <LaneTab
             lanes={lanes}
@@ -1915,7 +1936,7 @@ export default function OrganisationPage() {
           )}
         </>
       )}
-      {activeTab === 'master' && (
+      {effectiveTab === 'master' && (
         <MasterTab
           materialTypes={materialTypes}
           truckTypes={truckTypes}
@@ -1927,8 +1948,8 @@ export default function OrganisationPage() {
           }}
         />
       )}
-      {activeTab === 'roles' && <RoleTemplatesPanel />}
-      {activeTab === 'settings' && <SettingsTab />}
+      {effectiveTab === 'roles' && <RoleTemplatesPanel />}
+      {effectiveTab === 'settings' && <SettingsTab />}
 
       {/* ── Modals ──────────────────────────────────────────────────────── */}
       {editingBranch && (

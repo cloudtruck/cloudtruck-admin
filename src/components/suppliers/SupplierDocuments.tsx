@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supplierApi } from '@/lib/api';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import type { Supplier } from '@/types';
 
 interface SupplierDocumentsProps {
@@ -23,6 +24,9 @@ const DOC_TYPES: Array<{ key: keyof NonNullable<Supplier['documents']>; label: s
 
 export function SupplierDocuments({ supplier, onSuccess }: SupplierDocumentsProps) {
   const docs = supplier.documents ?? {};
+  const { hasPermission } = usePermissions();
+  const canUpload = hasPermission('supplier.update');
+  const canApprove = hasPermission('supplier.approve');
   const [uploading, setUploading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -114,33 +118,37 @@ export function SupplierDocuments({ supplier, onSuccess }: SupplierDocumentsProp
                     </Button>
                   )}
 
-                  <input
-                    ref={(el) => { fileInputRefs.current[key] = el; }}
-                    type="file"
-                    accept="image/*,application/pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleFileChange(key, file);
-                      e.target.value = '';
-                    }}
-                  />
-                  <Button
-                    variant={doc ? 'ghost' : 'default'}
-                    size="sm"
-                    disabled={isUploading}
-                    onClick={() => fileInputRefs.current[key]?.click()}
-                  >
-                    <Upload className="mr-1 h-4 w-4" />
-                    {isUploading ? 'Uploading…' : doc ? 'Replace' : 'Upload'}
-                  </Button>
+                  {canUpload && (
+                    <>
+                      <input
+                        ref={(el) => { fileInputRefs.current[key] = el; }}
+                        type="file"
+                        accept="image/*,application/pdf"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileChange(key, file);
+                          e.target.value = '';
+                        }}
+                      />
+                      <Button
+                        variant={doc ? 'ghost' : 'default'}
+                        size="sm"
+                        disabled={isUploading}
+                        onClick={() => fileInputRefs.current[key]?.click()}
+                      >
+                        <Upload className="mr-1 h-4 w-4" />
+                        {isUploading ? 'Uploading…' : doc ? 'Replace' : 'Upload'}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
-        {supplier.verificationStatus !== 'verified' && (
+        {canApprove && supplier.verificationStatus !== 'verified' && (
           <div className="border-t pt-4">
             <Button
               className="w-full gap-2"

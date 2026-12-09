@@ -4,7 +4,8 @@ import { accountApi } from '@/lib/api';
 import { toast } from 'sonner';
 import type { Account, ApiErrorResponse } from '@/types';
 
-export function useAccounts() {
+export function useAccounts(options: { enabled?: boolean } = {}) {
+  const enabled = options.enabled ?? true;
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -94,8 +95,9 @@ export function useAccounts() {
   };
 
   useEffect(() => {
+    if (!enabled) return;
     fetchAccounts();
-  }, []);
+  }, [enabled]);
 
   return {
     accounts,

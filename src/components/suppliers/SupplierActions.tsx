@@ -24,6 +24,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useSuppliers } from '@/hooks/useSuppliers';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import type { Supplier } from '@/types';
 
 interface SupplierActionsProps {
@@ -39,6 +40,16 @@ export function SupplierActions({ supplier, onSuccess }: SupplierActionsProps) {
   const [reason, setReason] = useState('');
 
   const { verifySupplier, rejectSupplier, blacklistSupplier, removeFromBlacklist } = useSuppliers();
+
+  const { hasPermission } = usePermissions();
+  const canApprove = hasPermission('supplier.approve');
+  const canReject = hasPermission('supplier.reject');
+  const canBlock = hasPermission('supplier.block');
+  const canAct = canApprove || canReject || canBlock;
+
+  if (!canAct) {
+    return null;
+  }
 
   const handleAction = async (action: () => Promise<boolean>) => {
     setLoading(true);
@@ -65,25 +76,29 @@ export function SupplierActions({ supplier, onSuccess }: SupplierActionsProps) {
 
           {supplier.verificationStatus !== 'verified' && !supplier.isBlacklisted && (
             <>
-              <DropdownMenuItem onClick={() => setActionDialog('verify')}>
-                <CheckCircle className="mr-2 h-4 w-4" />
-                Verify Supplier
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setActionDialog('reject')}>
-                <XCircle className="mr-2 h-4 w-4" />
-                Reject Supplier
-              </DropdownMenuItem>
+              {canApprove && (
+                <DropdownMenuItem onClick={() => setActionDialog('verify')}>
+                  <CheckCircle className="mr-2 h-4 w-4" />
+                  Verify Supplier
+                </DropdownMenuItem>
+              )}
+              {canReject && (
+                <DropdownMenuItem onClick={() => setActionDialog('reject')}>
+                  <XCircle className="mr-2 h-4 w-4" />
+                  Reject Supplier
+                </DropdownMenuItem>
+              )}
             </>
           )}
 
-          {!supplier.isBlacklisted && (
+          {canBlock && !supplier.isBlacklisted && (
             <DropdownMenuItem onClick={() => setActionDialog('blacklist')}>
               <Ban className="mr-2 h-4 w-4" />
               Blacklist Supplier
             </DropdownMenuItem>
           )}
 
-          {supplier.isBlacklisted && (
+          {canBlock && supplier.isBlacklisted && (
             <DropdownMenuItem onClick={() => setActionDialog('unblacklist')}>
               <Unlock className="mr-2 h-4 w-4" />
               Remove from Blacklist

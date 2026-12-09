@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { SupplierStatusBadge } from './SupplierStatusBadge';
 import { SupplierActions } from './SupplierActions';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import type { Supplier, Pagination } from '@/types';
 import { format } from 'date-fns';
 
@@ -30,6 +31,12 @@ export function SupplierTable({
   onPageChange,
   onRefresh,
 }: SupplierTableProps) {
+  const { hasPermission } = usePermissions();
+  const canAct =
+    hasPermission('supplier.approve') ||
+    hasPermission('supplier.reject') ||
+    hasPermission('supplier.block');
+
   if (loading) {
     return (
       <div className="bg-white rounded border p-8 text-center text-sm text-gray-400">
@@ -51,7 +58,9 @@ export function SupplierTable({
       <Table>
         <TableHeader>
           <TableRow className="bg-gray-50 border-b">
-            <TableHead className="text-xs font-semibold text-gray-600 w-24">Action</TableHead>
+            {canAct && (
+              <TableHead className="text-xs font-semibold text-gray-600 w-24">Action</TableHead>
+            )}
             <TableHead className="text-xs font-semibold text-gray-600">ID</TableHead>
             <TableHead className="text-xs font-semibold text-gray-600">Name</TableHead>
             <TableHead className="text-xs font-semibold text-gray-600">Type</TableHead>
@@ -67,11 +76,13 @@ export function SupplierTable({
         <TableBody>
           {suppliers.map((supplier) => (
             <TableRow key={supplier._id} className="hover:bg-gray-50">
-              <TableCell>
-                <div className="flex items-center gap-1">
-                  <SupplierActions supplier={supplier} onSuccess={onRefresh} />
-                </div>
-              </TableCell>
+              {canAct && (
+                <TableCell>
+                  <div className="flex items-center gap-1">
+                    <SupplierActions supplier={supplier} onSuccess={onRefresh} />
+                  </div>
+                </TableCell>
+              )}
 
               <TableCell>
                 <Link

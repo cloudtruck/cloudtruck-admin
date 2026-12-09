@@ -4,7 +4,10 @@ import { branchApi } from '@/lib/api';
 import { toast } from 'sonner';
 import type { Branch, ApiErrorResponse } from '@/types';
 
-export function useBranches(filters?: { region?: string; isActive?: boolean }) {
+export function useBranches(
+  filters?: { region?: string; isActive?: boolean },
+  options: { enabled?: boolean } = {}
+) {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -142,10 +145,13 @@ export function useBranches(filters?: { region?: string; isActive?: boolean }) {
     }
   };
 
+  const enabled = options.enabled ?? true;
+
   useEffect(() => {
+    if (!enabled) return;
     fetchBranches();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters?.region, filters?.isActive]);
+  }, [enabled, filters?.region, filters?.isActive]);
 
   return {
     branches,

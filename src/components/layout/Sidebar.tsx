@@ -107,7 +107,7 @@ const navigationItems: NavItem[] = [
       { label: 'Employees', href: '/organization/employees', icon: Users, permission: 'staff.read' },
       { label: 'Roles', href: '/organization/roles', icon: Settings, permission: 'staff.manage' },
       { label: 'Master Data', href: '/organization/master', icon: FileText, permission: 'master-data.read' },
-      { label: 'Accounts', href: '/organization/accounts', icon: DollarSign, permission: 'account.read' },
+      { label: 'Accounts', href: '/organization/accounts', icon: DollarSign, permission: 'organization.read' },
       { label: 'Settings', href: '/organization/settings', icon: Settings, permission: 'organization.read' },
       { label: 'Branches', href: '/organization/branches', icon: Building2, permission: 'staff.manage' },
       { label: 'Agent Contacts', href: '/organization/agent-contacts', icon: Phone, permission: 'staff.read' },

@@ -23,6 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { supplierApi } from '@/lib/api';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import { toast } from 'sonner';
 import type { Supplier, BankAccount } from '@/types';
 
@@ -55,6 +56,11 @@ export function SupplierBankDetails({ supplier, onSuccess }: SupplierBankDetails
   const [submitting, setSubmitting] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [form, setForm] = useState<BankForm>(emptyForm);
+
+  const { hasPermission } = usePermissions();
+  const canCreateSupplier = hasPermission('supplier.create');
+  const canUpdateSupplier = hasPermission('supplier.update');
+  const canDeleteSupplier = hasPermission('supplier.delete');
 
   const accounts: BankAccount[] = supplier.bankAccounts ?? [];
 
@@ -143,10 +149,12 @@ export function SupplierBankDetails({ supplier, onSuccess }: SupplierBankDetails
     <>
       <div className="space-y-4">
         <div className="flex items-center justify-end">
-          <Button size="sm" onClick={openAdd}>
-            <Plus className="h-4 w-4 mr-1" />
-            Add Account
-          </Button>
+          {canCreateSupplier && (
+            <Button size="sm" onClick={openAdd}>
+              <Plus className="h-4 w-4 mr-1" />
+              Add Account
+            </Button>
+          )}
         </div>
 
         <div className="border rounded-lg overflow-hidden">
@@ -192,23 +200,27 @@ export function SupplierBankDetails({ supplier, onSuccess }: SupplierBankDetails
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0"
-                          onClick={() => openEdit(account)}
-                        >
-                          <Pencil className="h-3.5 w-3.5 text-blue-500" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0"
-                          onClick={() => handleRemove(account._id)}
-                          disabled={removingId === account._id}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                        </Button>
+                        {canUpdateSupplier && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0"
+                            onClick={() => openEdit(account)}
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-blue-500" />
+                          </Button>
+                        )}
+                        {canDeleteSupplier && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0"
+                            onClick={() => handleRemove(account._id)}
+                            disabled={removingId === account._id}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
