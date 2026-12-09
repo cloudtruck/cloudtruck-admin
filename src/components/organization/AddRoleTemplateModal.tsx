@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { logger } from '@/lib/logger';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,8 @@ import { roleTemplateApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { PermissionSelector } from '@/components/organization/PermissionSelector';
+import { usePermissions } from '@/hooks/usePermissions';
+import { permissionIdsForCategory } from '@/lib/role-template-permissions';
 import type { CreateRoleTemplateData, ApiErrorResponse } from '@/types';
 
 interface AddRoleTemplateModalProps {
@@ -43,12 +45,23 @@ const CATEGORIES = [
 export function AddRoleTemplateModal({ onSuccess }: AddRoleTemplateModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { permissions, loading: permissionsLoading } = usePermissions();
   const [formData, setFormData] = useState<CreateRoleTemplateData>({
     templateName: '',
     description: '',
     permissions: [],
     category: 'custom',
   });
+
+  // Once the permission catalogue finishes loading, (re)derive the selection for the current
+  // category so a category picked before the fetch resolved still gets its default permissions.
+  useEffect(() => {
+    if (!isOpen || permissionsLoading) return;
+    setFormData((prev) => ({
+      ...prev,
+      permissions: permissionIdsForCategory(prev.category, permissions),
+    }));
+  }, [permissions, permissionsLoading, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,12 +135,14 @@ export function AddRoleTemplateModal({ onSuccess }: AddRoleTemplateModalProps) {
                   </Label>
                   <Select
                     value={formData.category}
-                    onValueChange={(value) =>
+                    onValueChange={(value) => {
+                      const category = value as CreateRoleTemplateData['category'];
                       setFormData({
                         ...formData,
-                        category: value as CreateRoleTemplateData['category'],
-                      })
-                    }
+                        category,
+                        permissions: permissionIdsForCategory(category, permissions),
+                      });
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select category" />
@@ -162,6 +177,8 @@ export function AddRoleTemplateModal({ onSuccess }: AddRoleTemplateModalProps) {
                   Permissions <span className="text-red-500">*</span>
                 </Label>
                 <PermissionSelector
+                  permissions={permissions}
+                  loading={permissionsLoading}
                   selectedPermissions={formData.permissions}
                   onChange={(permissions: string[]) => setFormData({ ...formData, permissions })}
                 />

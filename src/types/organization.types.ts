@@ -4,6 +4,7 @@ export interface Permission {
   _id: string;
   name: string;
   key: string;
+  description?: string;
   resource: string;
   action: string;
 }

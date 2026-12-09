@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { logger } from '@/lib/logger';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +25,8 @@ import { roleTemplateApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { PermissionSelector } from '@/components/organization/PermissionSelector';
+import { usePermissions } from '@/hooks/usePermissions';
+import { permissionIdsForCategory } from '@/lib/role-template-permissions';
 import type { RoleTemplate, ApiErrorResponse } from '@/types';
 
 interface EditRoleTemplateModalProps {
@@ -48,6 +50,7 @@ export function EditRoleTemplateModal({
   onSuccess,
 }: EditRoleTemplateModalProps) {
   const [loading, setLoading] = useState(false);
+  const { permissions, loading: permissionsLoading } = usePermissions();
   const [formData, setFormData] = useState({
     templateName: template.templateName,
     description: template.description,
@@ -59,6 +62,18 @@ export function EditRoleTemplateModal({
       : [],
     isActive: template.isActive,
   });
+  const categoryTouchedRef = useRef(false);
+
+  // Once the permission catalogue finishes loading, (re)derive the selection for a category the
+  // user picked before the fetch resolved. Skipped when the user never touched the category, so
+  // a stored template's own permissions (e.g. custom) are preserved.
+  useEffect(() => {
+    if (permissionsLoading || !categoryTouchedRef.current) return;
+    setFormData((prev) => ({
+      ...prev,
+      permissions: permissionIdsForCategory(prev.category, permissions),
+    }));
+  }, [permissions, permissionsLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,9 +141,15 @@ export function EditRoleTemplateModal({
                 </Label>
                 <Select
                   value={formData.category}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, category: value as RoleTemplate['category'] })
-                  }
+                  onValueChange={(value) => {
+                    const category = value as RoleTemplate['category'];
+                    categoryTouchedRef.current = true;
+                    setFormData({
+                      ...formData,
+                      category,
+                      permissions: permissionIdsForCategory(category, permissions),
+                    });
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
@@ -174,6 +195,8 @@ export function EditRoleTemplateModal({
                 Permissions <span className="text-red-500">*</span>
               </Label>
               <PermissionSelector
+                permissions={permissions}
+                loading={permissionsLoading}
                 selectedPermissions={formData.permissions}
                 onChange={(permissions: string[]) => setFormData({ ...formData, permissions })}
               />
