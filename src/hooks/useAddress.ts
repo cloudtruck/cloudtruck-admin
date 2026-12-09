@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import { addressApi } from '@/lib/api';
 import type { OrgAddress } from '@/types';
 
-export function useAddress() {
+export function useAddress(options: { enabled?: boolean } = {}) {
+  const enabled = options.enabled ?? true;
   const [addresses, setAddresses] = useState<OrgAddress[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -20,8 +21,9 @@ export function useAddress() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     refetch();
-  }, [refetch]);
+  }, [enabled, refetch]);
 
   const createAddress = async (data: Omit<OrgAddress, '_id' | 'isPrimary' | 'isActive'>) => {
     try {

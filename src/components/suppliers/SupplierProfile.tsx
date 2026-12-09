@@ -30,6 +30,7 @@ import {
 import { SupplierStatusBadge } from './SupplierStatusBadge';
 import { EditSupplierModal } from './EditSupplierModal';
 import { useSuppliers } from '@/hooks/useSuppliers';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import type { Supplier } from '@/types';
 import { format } from 'date-fns';
 
@@ -45,6 +46,10 @@ export function SupplierProfile({ supplier, onSuccess }: SupplierProfileProps) {
   const [reason, setReason] = useState('');
 
   const { verifySupplier, rejectSupplier } = useSuppliers();
+  const { hasPermission } = usePermissions();
+  const canVerify = hasPermission('supplier.approve');
+  const canReject = hasPermission('supplier.reject');
+  const canEdit = hasPermission('supplier.update');
 
   const initials = supplier.displayName
     .split(' ')
@@ -82,10 +87,12 @@ export function SupplierProfile({ supplier, onSuccess }: SupplierProfileProps) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Supplier Profile</CardTitle>
-          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-            <Pencil className="h-4 w-4 mr-1" />
-            Edit
-          </Button>
+          {canEdit && (
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil className="h-4 w-4 mr-1" />
+              Edit
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-start gap-4">
@@ -121,27 +128,33 @@ export function SupplierProfile({ supplier, onSuccess }: SupplierProfileProps) {
                   <p className="text-sm font-semibold text-amber-900">
                     Documents submitted — review required
                   </p>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      className="bg-green-600 hover:bg-green-700 text-white"
-                      onClick={() => setActionDialog('verify')}
-                      disabled={loading}
-                    >
-                      <CheckCircle className="h-4 w-4 mr-1" />
-                      Verify
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-red-300 text-red-600 hover:bg-red-50"
-                      onClick={() => setActionDialog('reject')}
-                      disabled={loading}
-                    >
-                      <XCircle className="h-4 w-4 mr-1" />
-                      Reject
-                    </Button>
-                  </div>
+                  {(canVerify || canReject) && (
+                    <div className="flex gap-2">
+                      {canVerify && (
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => setActionDialog('verify')}
+                          disabled={loading}
+                        >
+                          <CheckCircle className="h-4 w-4 mr-1" />
+                          Verify
+                        </Button>
+                      )}
+                      {canReject && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-red-300 text-red-600 hover:bg-red-50"
+                          onClick={() => setActionDialog('reject')}
+                          disabled={loading}
+                        >
+                          <XCircle className="h-4 w-4 mr-1" />
+                          Reject
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -262,15 +275,17 @@ export function SupplierProfile({ supplier, onSuccess }: SupplierProfileProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <EditSupplierModal
-        supplier={supplier}
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        onSuccess={() => {
-          setEditOpen(false);
-          onSuccess?.();
-        }}
-      />
+      {canEdit && (
+        <EditSupplierModal
+          supplier={supplier}
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          onSuccess={() => {
+            setEditOpen(false);
+            onSuccess?.();
+          }}
+        />
+      )}
 
       <AlertDialog
         open={actionDialog === 'reject'}

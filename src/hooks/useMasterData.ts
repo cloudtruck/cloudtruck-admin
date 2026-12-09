@@ -4,7 +4,8 @@ import { masterDataApi } from '@/lib/api';
 import { toast } from 'sonner';
 import type { MasterData, ApiErrorResponse } from '@/types';
 
-export function useMasterData(category?: string) {
+export function useMasterData(category?: string, options: { enabled?: boolean } = {}) {
+  const enabled = options.enabled ?? true;
   const [data, setData] = useState<MasterData[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -97,9 +98,10 @@ export function useMasterData(category?: string) {
   };
 
   useEffect(() => {
+    if (!enabled) return;
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
+  }, [category, enabled]);
 
   return {
     data,

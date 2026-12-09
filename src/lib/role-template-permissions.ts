@@ -4,7 +4,7 @@ type Category = RoleTemplate['category'];
 
 // Resources each category pre-selects. 'admin' selects everything and 'custom' selects nothing.
 const CATEGORY_RESOURCES: Record<Exclude<Category, 'admin' | 'custom'>, string[]> = {
-  operations: ['booking', 'driver', 'vehicle', 'tracking', 'eway-bill', 'document'],
+  operations: ['booking', 'driver', 'vehicle', 'tracking', 'eway-bill', 'document', 'supplier'],
   finance: ['payment', 'account'],
   support: ['customer', 'notification'],
   management: ['reports', 'dashboard', 'staff'],

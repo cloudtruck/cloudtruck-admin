@@ -5,7 +5,8 @@ import { useEmployeeStore } from '@/store/employeeStore';
 import { toast } from 'sonner';
 import type { ApiErrorResponse, Pagination, Staff, UpdateStaffData } from '@/types';
 
-export function useEmployees() {
+export function useEmployees(options: { enabled?: boolean } = {}) {
+  const enabled = options.enabled ?? true;
   const [loading, setLoading] = useState(false);
   const { filters, setEmployees, setPagination, pagination } = useEmployeeStore();
 
@@ -101,9 +102,10 @@ export function useEmployees() {
   };
 
   useEffect(() => {
+    if (!enabled) return;
     fetchEmployees();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, pagination.currentPage, pagination.itemsPerPage]);
+  }, [enabled, filters, pagination.currentPage, pagination.itemsPerPage]);
 
   return {
     employees: useEmployeeStore((state) => state.employees),

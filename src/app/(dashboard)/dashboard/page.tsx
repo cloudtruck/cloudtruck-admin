@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import { getCityRegion } from '@/lib/cityRegionMap';
 import { toCsvString, downloadCsv } from '@/lib/exportCsv';
 import { useWebSocket } from '@/hooks/useWebSocket';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import { PipelineCard, PipelineCardProps, RingType } from '@/components/dashboard/PipelineCard';
 import { IndentList } from '@/components/dashboard/IndentList';
 import { RecentActivity } from '@/components/dashboard/RecentActivity';
@@ -258,6 +259,12 @@ type StageDef = Omit<
 >;
 
 export default function DashboardPage() {
+  const { hasPermission } = usePermissions();
+  const canReadBookings = hasPermission('booking.read');
+  const canStatus = hasPermission('booking.update-status');
+  const canReadDrivers = hasPermission('driver.read');
+  const canReadVehicles = hasPermission('vehicle.read');
+
   const [stages, setStages] = useState<StageDef[]>([]);
   const [branchLive, setBranchLive] = useState<BranchKpiRow[]>([]);
   const [branchHistory, setBranchHistory] = useState<HistoryKpiRow[]>([]);
@@ -422,41 +429,53 @@ export default function DashboardPage() {
     [pct]
   );
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     try {
-      // Fetch status breakdown + all driver counts in parallel (4 requests at once)
-      const [sResp, totalResp, availResp, onTripResp] = await Promise.all([
-        bookingApi.getStatusBreakdown(),
-        driverApi.getAll({ limit: 1 } as Parameters<typeof driverApi.getAll>[0]),
-        driverApi.getAll({ status: 'available', limit: 1 } as Parameters<
-          typeof driverApi.getAll
-        >[0]),
-        driverApi.getAll({ status: 'on-trip', limit: 1 } as Parameters<typeof driverApi.getAll>[0]),
-      ]);
+      // Permission-aware fetching: skip endpoints the user is not authorised to call
+      let statusObj: Record<string, number> = {};
+      let driverCounts = { available: 0, unavailable: 0, onTrip: 0, total: 0 };
 
-      const statusObj: Record<string, number> = sResp.data.data || {};
+      if (canStatus) {
+        const sResp = await bookingApi.getStatusBreakdown();
+        statusObj = sResp.data.data || {};
+      }
 
-      const driverCounts = {
-        available: availResp.data.data?.pagination?.totalItems || 0,
-        onTrip: onTripResp.data.data?.pagination?.totalItems || 0,
-        unavailable: 0, // offline drivers — would need separate call
-        total: totalResp.data.data?.pagination?.totalItems || 0,
-      };
-      driverCounts.unavailable = Math.max(
-        0,
-        driverCounts.total - driverCounts.available - driverCounts.onTrip
-      );
+      if (canReadDrivers) {
+        const [totalResp, availResp, onTripResp] = await Promise.all([
+          driverApi.getAll({ limit: 1 } as Parameters<typeof driverApi.getAll>[0]),
+          driverApi.getAll({ status: 'available', limit: 1 } as Parameters<
+            typeof driverApi.getAll
+          >[0]),
+          driverApi.getAll({ status: 'on-trip', limit: 1 } as Parameters<typeof driverApi.getAll>[0]),
+        ]);
 
-      setStages(buildStages(statusObj, driverCounts));
+        const available = availResp.data.data?.pagination?.totalItems || 0;
+        const onTrip = onTripResp.data.data?.pagination?.totalItems || 0;
+        const total = totalResp.data.data?.pagination?.totalItems || 0;
+        driverCounts = {
+          available,
+          onTrip,
+          unavailable: Math.max(0, total - available - onTrip),
+          total,
+        };
+      }
 
-      setStatusData([
-        { status: 'created', count: statusObj.created || 0, color: '#3b82f6' },
-        { status: 'assigned', count: statusObj.assigned || 0, color: '#eab308' },
-        { status: 'in-transit', count: statusObj['in-transit'] || 0, color: '#6366f1' },
-        { status: 'delivered', count: statusObj.delivered || 0, color: '#22c55e' },
-        { status: 'pod-received', count: statusObj['pod-received'] || 0, color: '#059669' },
-      ]);
+      if (canStatus) {
+        setStages(buildStages(statusObj, driverCounts));
+
+        setStatusData([
+          { status: 'created', count: statusObj.created || 0, color: '#3b82f6' },
+          { status: 'assigned', count: statusObj.assigned || 0, color: '#eab308' },
+          { status: 'in-transit', count: statusObj['in-transit'] || 0, color: '#6366f1' },
+          { status: 'delivered', count: statusObj.delivered || 0, color: '#22c55e' },
+          { status: 'pod-received', count: statusObj['pod-received'] || 0, color: '#059669' },
+        ]);
+      } else {
+        // Not permitted for status updates — keep status data empty / zeroed counts
+        setStages(buildStages({}, driverCounts));
+        setStatusData([]);
+      }
     } catch (error: unknown) {
       logger.error('Failed to fetch pipeline stats:', error);
       toast.error('Failed to load dashboard statistics');
@@ -465,6 +484,14 @@ export default function DashboardPage() {
     }
 
     // Branch KPI, activities, and trends — run in parallel via backend aggregations
+    if (!canReadBookings) {
+      // Users without booking.read never hit booking-scoped endpoints
+      setLoadingBookings(false);
+      setLoadingActivities(false);
+      setLoadingCharts(false);
+      return;
+    }
+
     const [branchKpiResult, activitiesResult, trendsResult] = await Promise.allSettled([
       bookingApi.getBranchKpi(),
       bookingApi.getActivities({ limit: 20 }),
@@ -507,10 +534,15 @@ export default function DashboardPage() {
     } finally {
       setLoadingCharts(false);
     }
-  };
+  }, [canReadBookings, canStatus, canReadDrivers, buildStages]);
 
   // Fetch bookings for all stages in parallel on mount to populate ring counts immediately
   const fetchAllRingCounts = useCallback(async () => {
+    if (!canReadBookings) {
+      // Users without booking.read never hit booking-scoped endpoints
+      setStageBookings([]);
+      return;
+    }
     const stageIndices = Object.keys(STAGE_STATUSES).map(Number);
     await Promise.all(
       stageIndices.map(async (idx) => {
@@ -537,7 +569,7 @@ export default function DashboardPage() {
         }
       })
     );
-  }, [updateStageRingCounts]);
+  }, [canReadBookings, updateStageRingCounts]);
 
   useEffect(() => {
     setLoadingStageBookings(true);
@@ -545,7 +577,7 @@ export default function DashboardPage() {
       setLoadingStageBookings(false)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchDashboardData, fetchAllRingCounts]);
 
   // Soft-refresh dashboard when a new notification arrives (booking status change, etc.)
   // Debounced to 3s to avoid hammering the API on rapid events
@@ -561,11 +593,15 @@ export default function DashboardPage() {
       cleanup?.();
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on]);
+  }, [on, fetchDashboardData, fetchAllRingCounts]);
 
   const fetchStageBookings = useCallback(
     async (idx: number) => {
+      if (!canReadBookings) {
+        // Users without booking.read never hit booking-scoped endpoints
+        setStageBookings([]);
+        return;
+      }
       const statuses = STAGE_STATUSES[idx];
       if (!statuses) {
         setStageBookings([]);
@@ -591,7 +627,7 @@ export default function DashboardPage() {
         setLoadingStageBookings(false);
       }
     },
-    [updateStageRingCounts]
+    [canReadBookings, updateStageRingCounts]
   );
 
   // Driver card index (7 = "Driver" stage in stages array)
@@ -600,6 +636,11 @@ export default function DashboardPage() {
   const POD_STAGE_IDX = 8;
 
   const fetchDriverRows = useCallback(async () => {
+    if (!canReadBookings) {
+      // Users without booking.read never hit booking-scoped endpoints
+      setDriverRows([]);
+      return;
+    }
     setLoadingDrivers(true);
     try {
       const resp = await bookingApi.getDriverStats();
@@ -609,12 +650,31 @@ export default function DashboardPage() {
     } finally {
       setLoadingDrivers(false);
     }
-  }, []);
+  }, [canReadBookings]);
 
   // Available card index (6 = "Available" stage in stages array)
   const AVAILABLE_STAGE_IDX = 6;
 
+  // Whether a stage index is visible to the current user (permissions-gated)
+  const stageVisible = (idx: number): boolean => {
+    if (idx === AVAILABLE_STAGE_IDX) return canReadVehicles;
+    if (idx === DRIVER_STAGE_IDX) return canReadBookings;
+    // Booking pipeline stages (0-5) and Pod stage (8) require booking.read
+    if (idx === POD_STAGE_IDX || (idx >= 0 && idx <= 5)) return canReadBookings;
+    return false;
+  };
+
+  // Fall back to the first visible stage if the selected stage is not permitted
+  const effectiveStageIdx = stageVisible(selectedStageIdx)
+    ? selectedStageIdx
+    : stages.findIndex((_, i) => stageVisible(i));
+
   const fetchAvailableRows = useCallback(async () => {
+    if (!canReadVehicles) {
+      // Users without vehicle.read never hit vehicle-scoped endpoints
+      setAvailableRows([]);
+      return;
+    }
     setLoadingAvailable(true);
     try {
       const resp = await vehicleApi.getAll({ limit: 200 } as Parameters<
@@ -684,7 +744,7 @@ export default function DashboardPage() {
     } finally {
       setLoadingAvailable(false);
     }
-  }, [pct]);
+  }, [canReadVehicles, pct]);
 
   const handleCardClick = (idx: number) => {
     setSelectedStageIdx(idx);
@@ -713,115 +773,129 @@ export default function DashboardPage() {
               ? Array.from({ length: 9 }).map((_, i) => (
                   <PipelineCard key={i} title="" circles={[]} loading />
                 ))
-              : stages.map((stage, idx) => (
-                  <div key={stage.title} className="border-r border-gray-100 last:border-r-0">
-                    <PipelineCard
-                      {...stage}
-                      isActive={selectedStageIdx === idx}
-                      selectedRing={selectedStageIdx === idx ? selectedRing : null}
-                      allRingsSelected={selectedStageIdx === idx && idx === 0}
-                      onCardClick={() => handleCardClick(idx)}
-                      onRingClick={(ring) => handleRingClick(idx, ring)}
-                      onExport={
-                        idx === AVAILABLE_STAGE_IDX
-                          ? () => {
-                              const headers = [
-                                'Id',
-                                'Truck',
-                                'Truck Type',
-                                'Ownership',
-                                'Unloaded (hrs ago)',
-                                'Status',
-                                'Available TAT (hrs)',
-                                'Driver',
-                                'Mobile',
-                                'City',
-                                'Region',
-                              ];
-                              const rows = availableRows.map((r) => [
-                                r.vehicle._id.slice(-6).toUpperCase(),
-                                r.vehicle.vehicleNumber || '',
-                                r.vehicle.truckType || '',
-                                r.vehicle.ownershipType || '',
-                                r.unloadedHrsAgo != null ? r.unloadedHrsAgo.toFixed(1) : '',
-                                r.vehicle.availability,
-                                r.availableTatHrs != null ? r.availableTatHrs.toFixed(1) : '',
-                                r.driverName || '',
-                                r.driverPhone || '',
-                                r.city || '',
-                                r.region || '',
-                              ]);
-                              downloadCsv('available-vehicles.csv', toCsvString(headers, rows));
-                            }
-                          : undefined
-                      }
-                    />
-                  </div>
-                ))}
+              : stages.map((stage, idx) => {
+                  // Skip stages the user is not permitted to see
+                  if (!stageVisible(idx)) return null;
+                  return (
+                    <div key={stage.title} className="border-r border-gray-100 last:border-r-0">
+                      <PipelineCard
+                        {...stage}
+                        isActive={effectiveStageIdx === idx}
+                        selectedRing={effectiveStageIdx === idx ? selectedRing : null}
+                        allRingsSelected={effectiveStageIdx === idx && idx === 0}
+                        onCardClick={() => handleCardClick(idx)}
+                        onRingClick={(ring) => handleRingClick(idx, ring)}
+                        onExport={
+                          idx === AVAILABLE_STAGE_IDX
+                            ? () => {
+                                const headers = [
+                                  'Id',
+                                  'Truck',
+                                  'Truck Type',
+                                  'Ownership',
+                                  'Unloaded (hrs ago)',
+                                  'Status',
+                                  'Available TAT (hrs)',
+                                  'Driver',
+                                  'Mobile',
+                                  'City',
+                                  'Region',
+                                ];
+                                const rows = availableRows.map((r) => [
+                                  r.vehicle._id.slice(-6).toUpperCase(),
+                                  r.vehicle.vehicleNumber || '',
+                                  r.vehicle.truckType || '',
+                                  r.vehicle.ownershipType || '',
+                                  r.unloadedHrsAgo != null ? r.unloadedHrsAgo.toFixed(1) : '',
+                                  r.vehicle.availability,
+                                  r.availableTatHrs != null ? r.availableTatHrs.toFixed(1) : '',
+                                  r.driverName || '',
+                                  r.driverPhone || '',
+                                  r.city || '',
+                                  r.region || '',
+                                ]);
+                                downloadCsv('available-vehicles.csv', toCsvString(headers, rows));
+                              }
+                            : undefined
+                        }
+                      />
+                    </div>
+                  );
+                })}
           </div>
         </div>
 
         {/* Stage-filtered Indent List OR Available Truck List OR Driver List OR Branch KPI Table */}
-        {selectedStageIdx === AVAILABLE_STAGE_IDX ? (
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <AvailableList
+        {effectiveStageIdx === AVAILABLE_STAGE_IDX ? (
+          canReadVehicles ? (
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+              <AvailableList
+                selectedRing={selectedRing}
+                rows={availableRows.filter((r) => {
+                  const avail = r.vehicle.availability;
+                  if (selectedRing === 'ring1') return avail === 'available';
+                  if (selectedRing === 'ring2')
+                    return avail === 'available' && (r.availableTatHrs ?? 0) > 24;
+                  if (selectedRing === 'ring3') return avail === 'maintenance' || avail === 'offline';
+                  if (selectedRing === 'ring4') return avail === 'on-trip';
+                  return true; // total — all
+                })}
+                loading={loadingAvailable}
+              />
+            </div>
+          ) : null
+        ) : effectiveStageIdx === POD_STAGE_IDX ? (
+          canReadBookings ? (
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+              <PodList
+                bookings={stageBookings.filter((b) => {
+                  if (selectedRing === 'ring1') return b.status === 'delivered';
+                  if (selectedRing === 'ring2') return b.status === 'pod-received';
+                  if (selectedRing === 'ring3') return b.status === 'closed';
+                  return true; // total
+                })}
+                loading={loadingStageBookings}
+              />
+            </div>
+          ) : null
+        ) : effectiveStageIdx === DRIVER_STAGE_IDX ? (
+          canReadBookings ? (
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+              <DriverList drivers={driverRows} loading={loadingDrivers} />
+            </div>
+          ) : null
+        ) : STAGE_STATUSES[effectiveStageIdx] ? (
+          canReadBookings ? (
+            <StageIndentPanel
+              stageIdx={effectiveStageIdx}
+              stageTitle={stages[effectiveStageIdx]?.title || ''}
               selectedRing={selectedRing}
-              rows={availableRows.filter((r) => {
-                const avail = r.vehicle.availability;
-                if (selectedRing === 'ring1') return avail === 'available';
-                if (selectedRing === 'ring2')
-                  return avail === 'available' && (r.availableTatHrs ?? 0) > 24;
-                if (selectedRing === 'ring3') return avail === 'maintenance' || avail === 'offline';
-                if (selectedRing === 'ring4') return avail === 'on-trip';
-                return true; // total — all
-              })}
-              loading={loadingAvailable}
-            />
-          </div>
-        ) : selectedStageIdx === POD_STAGE_IDX ? (
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <PodList
-              bookings={stageBookings.filter((b) => {
-                if (selectedRing === 'ring1') return b.status === 'delivered';
-                if (selectedRing === 'ring2') return b.status === 'pod-received';
-                if (selectedRing === 'ring3') return b.status === 'closed';
-                return true; // total
-              })}
+              bookings={stageBookings}
               loading={loadingStageBookings}
+              liveData={branchLive}
+              historyData={branchHistory}
+              loadingKpi={loadingBookings}
             />
-          </div>
-        ) : selectedStageIdx === DRIVER_STAGE_IDX ? (
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <DriverList drivers={driverRows} loading={loadingDrivers} />
-          </div>
-        ) : STAGE_STATUSES[selectedStageIdx] ? (
-          <StageIndentPanel
-            stageIdx={selectedStageIdx}
-            stageTitle={stages[selectedStageIdx]?.title || ''}
-            selectedRing={selectedRing}
-            bookings={stageBookings}
-            loading={loadingStageBookings}
-            liveData={branchLive}
-            historyData={branchHistory}
-            loadingKpi={loadingBookings}
-          />
-        ) : (
+          ) : null
+        ) : canReadBookings ? (
           <BranchKpiTable
             liveData={branchLive}
             historyData={branchHistory}
             loading={loadingBookings}
           />
-        )}
+        ) : null}
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <BookingTrendsChart data={trendData} loading={loadingCharts} />
-        <StatusDistributionChart data={statusData} loading={loadingCharts} />
-      </div>
+      {canReadBookings && canStatus ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <BookingTrendsChart data={trendData} loading={loadingCharts} />
+          <StatusDistributionChart data={statusData} loading={loadingCharts} />
+        </div>
+      ) : null}
 
       {/* Recent Activity */}
-      <RecentActivity activities={activities} loading={loadingActivities} />
+      {canReadBookings ? <RecentActivity activities={activities} loading={loadingActivities} /> : null}
     </div>
   );
 }
