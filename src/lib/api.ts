@@ -18,6 +18,7 @@ import type {
   Pagination,
   LoginCredentials,
   AuthResponse,
+  User,
   Activity,
   TrendData,
   EwayBill,
@@ -67,7 +68,10 @@ export const authApi = {
 
   logout: () => api.post<ApiResponse<null>>('/auth/logout'),
 
-  refreshToken: () => api.post<ApiResponse<{ accessToken: string }>>('/auth/refresh-token', { scope: 'staff' }),
+  refreshToken: () =>
+    api.post<ApiResponse<{ accessToken: string; user?: User }>>('/auth/refresh-token', {
+      scope: 'staff',
+    }),
 
   getCurrentUser: () => api.get<ApiResponse<AuthResponse>>('/auth/me'),
 };

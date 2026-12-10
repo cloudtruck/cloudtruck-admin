@@ -7,6 +7,21 @@ vi.hoisted(() => {
   process.env.NEXT_PUBLIC_WS_URL = 'http://localhost:5000';
 });
 
+// The Edit button is super-admin only (matches RoleTemplateTable).
+vi.mock('../src/contexts/PermissionsContext', () => ({
+  usePermissions: () => ({
+    permissions: ['*'],
+    loading: false,
+    error: false,
+    hasPermission: () => true,
+    hasAnyPermission: () => true,
+    isSuperAdmin: true,
+    isInternal: false,
+    retry: () => {},
+    refreshPermissions: async () => {},
+  }),
+}));
+
 import { RoleTemplateDetailDrawer } from '../src/components/organization/RoleTemplateDetailDrawer';
 import type { RoleTemplate } from '../src/types';
 

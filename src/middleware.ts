@@ -29,6 +29,23 @@ export function middleware(request: NextRequest) {
     "manifest-src 'self'",
   ].join('; ');
 
+  // Opt-in server-side gate. Off by default so deployments without the backend
+  // cookie setup (COOKIE_DOMAIN) keep working with the client-side guard only.
+  if (process.env.NEXT_PUBLIC_COOKIE_AUTH === '1') {
+    const { pathname, search } = request.nextUrl;
+    const isPublicRoute = pathname === '/' || pathname === '/login';
+    const hasRefreshCookie = Boolean(request.cookies.get('refreshToken_staff')?.value);
+    if (!isPublicRoute && !hasRefreshCookie) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = '/login';
+      loginUrl.search = '';
+      loginUrl.searchParams.set('next', `${pathname}${search}`);
+      const redirect = NextResponse.redirect(loginUrl);
+      redirect.headers.set('Content-Security-Policy', csp);
+      return redirect;
+    }
+  }
+
   const requestHeaders = new Headers(request.headers);
   // Pass nonce to Server Components via a request header
   requestHeaders.set('x-nonce', nonce);

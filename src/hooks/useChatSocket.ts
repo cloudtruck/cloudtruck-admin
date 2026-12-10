@@ -28,6 +28,21 @@ export function useChatSocket({
   const socketRef = useRef<Socket | null>(null);
   const accessToken = useAuthStore((s) => s.accessToken);
 
+  // Keep the latest callbacks in a ref: the socket listeners are registered
+  // once per accessToken and must never call a stale closure.
+  const handlersRef = useRef({ onMessage, onTyping, onRead });
+  useEffect(() => {
+    handlersRef.current = { onMessage, onTyping, onRead };
+  });
+
+  // The socket is rebuilt whenever the access token changes (refresh, re-login).
+  // Server-side room membership does not survive that, so track the open
+  // conversation and rejoin on every (re)connect.
+  const conversationIdRef = useRef(conversationId);
+  useEffect(() => {
+    conversationIdRef.current = conversationId;
+  }, [conversationId]);
+
   useEffect(() => {
     if (!accessToken) return;
 
@@ -38,22 +53,32 @@ export function useChatSocket({
 
     socketRef.current = socket;
 
-    socket.on('message:new', onMessage);
-    if (onTyping) socket.on('user:typing', onTyping);
-    if (onRead) socket.on('conversation:read', onRead);
+    socket.on('connect', () => {
+      const id = conversationIdRef.current;
+      if (id) socket.emit('conversation:join', { conversationId: id });
+    });
+
+    socket.on('message:new', (msg: Message) => handlersRef.current.onMessage(msg));
+    socket.on('user:typing', (data: { userId: string; name: string; typing: boolean }) =>
+      handlersRef.current.onTyping?.(data)
+    );
+    socket.on('conversation:read', (data: { conversationId: string; userId: string }) =>
+      handlersRef.current.onRead?.(data)
+    );
 
     return () => {
       socket.disconnect();
       socketRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken]);
 
   useEffect(() => {
     const socket = socketRef.current;
     if (!socket || !conversationId) return;
-
-    socket.emit('conversation:join', { conversationId });
+    // On first mount the socket is still connecting; the 'connect' handler
+    // above joins once the handshake completes. Emit here only for later
+    // conversation switches on an already-live socket.
+    if (socket.connected) socket.emit('conversation:join', { conversationId });
   }, [conversationId]);
 
   const sendMessage = useCallback((conversationId: string, text: string) => {

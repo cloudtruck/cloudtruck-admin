@@ -28,10 +28,16 @@ describe('route-permissions', () => {
     expect(aclForPath('/organization/employees/xyz')?.permission).toBe('staff.read');
   });
 
-  it('allows unlisted routes', () => {
-    expect(aclForPath('/settings')).toBeNull();
+  it('allows only explicitly listed ungated routes (deny-by-default)', () => {
+    // /settings is an explicit empty ACL (the firstAllowedPath fallback), so it
+    // resolves to {} rather than null and is allowed without permissions.
+    expect(aclForPath('/settings')).toEqual({});
     expect(isPathAllowed('/settings', makeAccess())).toBe(true);
     expect(isPathAllowed('/support-tickets', makeAccess())).toBe(true);
+
+    // Unknown paths have no ACL entry and are denied.
+    expect(aclForPath('/unlisted/route')).toBeNull();
+    expect(isPathAllowed('/unlisted/route', makeAccess())).toBe(false);
   });
 
   it('treats internalOnly routes as accessible to internal users and super-admins only', () => {
@@ -51,6 +57,22 @@ describe('route-permissions', () => {
     });
     expect(isPathAllowed('/organization', access)).toBe(true);
     expect(isPathAllowed('/organization/branches', access)).toBe(false);
+  });
+
+  it('requires every allPermissions entry for /reports (mirrors booking stats/status guards)', () => {
+    expect(aclForPath('/reports')).toEqual({
+      allPermissions: ['booking.read', 'booking.update-status'],
+    });
+
+    const readOnly = makeAccess({
+      hasPermission: (key) => key === 'booking.read',
+    });
+    expect(isPathAllowed('/reports', readOnly)).toBe(false);
+
+    const fullAccess = makeAccess({
+      hasPermission: (key) => key === 'booking.read' || key === 'booking.update-status',
+    });
+    expect(isPathAllowed('/reports', fullAccess)).toBe(true);
   });
 
   it('honours manage-style permissions implying all actions', () => {

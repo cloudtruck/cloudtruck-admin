@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { NotificationBell } from './NotificationBell';
 import { useAuthStore } from '@/store/authStore';
+import { logoutSession } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
@@ -36,15 +37,15 @@ const navItems = [
 
 export function TopNav() {
   const pathname = usePathname();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const router = useRouter();
   const { hasPermission, hasAnyPermission, isSuperAdmin, isInternal } = usePermissions();
 
   const access: Access = { hasPermission, hasAnyPermission, isSuperAdmin, isInternal };
   const visibleNavItems = navItems.filter((item) => isPathAllowed(item.href, access));
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logoutSession();
     toast.success('Logged out successfully');
     router.push('/login');
   };

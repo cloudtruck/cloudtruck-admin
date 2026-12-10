@@ -1,7 +1,12 @@
 /** Escapes a single CSV cell value */
 function escapeCell(value: unknown): string {
-  const str = value == null ? '' : String(value);
-  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+  let str = value == null ? '' : String(value);
+  // Neutralise formula/DDE injection: a leading =, +, -, @, tab or CR would
+  // otherwise be evaluated by spreadsheet apps when the CSV is opened.
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;

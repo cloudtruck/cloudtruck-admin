@@ -481,7 +481,7 @@ export function IndentList({
     const to = b.drop?.city || '—';
     const vehicle = b.vehicle?.vehicleNumber || '—';
     const status = stageTitle;
-    const url = `${window.location.origin}/trip?id=${b._id}`;
+    const url = `${window.location.origin}/bookings/${b._id}`;
     const text = `#${id} ${from} to ${to} ${vehicle} ${status}\nGet Trip details and documents from here:\n\n${url}`;
     navigator.clipboard.writeText(text).then(() => toast.success('Copied to clipboard'));
   }

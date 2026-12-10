@@ -66,7 +66,12 @@ async function handleViewLR(bookingId: string) {
       // Revoke after a short delay to allow the tab to load
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } else {
-      window.location.href = url;
+      // Popup blocked: download the blob instead of navigating the SPA tab away.
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LR-${bookingId}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
   } catch {
     if (newWindow) {

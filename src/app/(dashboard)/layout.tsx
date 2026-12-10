@@ -7,9 +7,11 @@ import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { Truck } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, isHydrated } = useAuth(true);
+  const { user, isHydrated, isRestoring } = useAuth(true);
 
-  if (!isHydrated || (isHydrated && !user)) {
+  // useAuth() re-establishes the session from the httpOnly cookie on a fresh
+  // load; isRestoring keeps this screen on the loader until that finishes.
+  if (!isHydrated || isRestoring || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="flex items-center gap-2">
