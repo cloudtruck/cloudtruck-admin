@@ -221,10 +221,9 @@ export function EditEmployeeModal({
 
     try {
       setLoading(true);
-      const { status, ...rest } = formData;
       const payload: UpdateStaffData = {
-        ...rest,
-        isActive: status === 'active',
+        ...formData,
+        isActive: formData.status === 'active',
       };
       const response = await employeeApi.update(employee._id, payload);
 

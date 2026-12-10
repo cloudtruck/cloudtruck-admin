@@ -29,12 +29,13 @@ export function middleware(request: NextRequest) {
     "manifest-src 'self'",
   ].join('; ');
 
-  // Opt-in server-side gate. Off by default so deployments without the backend
-  // cookie setup (COOKIE_DOMAIN) keep working with the client-side guard only.
+  // Opt-in server-side gate. Cross-origin API cookies are scoped to the API
+  // origin unless COOKIE_DOMAIN / same-site is configured, so Next.js middleware
+  // cannot see `refreshToken_staff` in cross-origin deployments without this opt-in.
   if (process.env.NEXT_PUBLIC_COOKIE_AUTH === '1') {
     const { pathname, search } = request.nextUrl;
     const isPublicRoute = pathname === '/' || pathname === '/login';
-    const hasRefreshCookie = Boolean(request.cookies.get('refreshToken_staff')?.value);
+    const hasRefreshCookie = Boolean(request.cookies.get('refreshToken_staff')?.value?.trim());
     if (!isPublicRoute && !hasRefreshCookie) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';

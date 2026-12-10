@@ -48,14 +48,10 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'cloudtruck-auth-storage',
-      // Persist only the non-sensitive profile for first paint. Never write the token or
-      // auth flags to localStorage — the session is rehydrated from the httpOnly cookie.
+      // Persist only the non-sensitive user profile for first paint. Never write accessToken
+      // or auth flags to localStorage — the session is rehydrated from the httpOnly cookie.
       partialize: (state) => ({
-        ...state,
-        accessToken: null,
-        isAuthenticated: false,
-        isRestoring: false,
-        _hasHydrated: false,
+        user: state.user,
       }),
       // Migration: discard any token/flags persisted by older versions of the app.
       merge: (persisted, current) => {

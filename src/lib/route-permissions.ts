@@ -48,9 +48,9 @@ export const ROUTE_ACL: Array<{ path: string; acl: RouteAcl }> = [
   // agentContact.routes.js: checkRole('internal', 'super-admin') for the list.
   { path: '/organization/agent-contacts', acl: { internalOnly: true } },
   { path: '/organization', acl: { anyPermission: ['staff.read', 'organization.read', 'master-data.read'] } },
-  // audit.routes.js: main log/stats routes are internal/super-admin scoped
-  // (/suspicious and /export are internal-only); see report for the nuance.
-  { path: '/audit-logs', acl: { internalOnly: true } },
+  // audit.routes.js: main log/stats routes allow staff with audit.read
+  // (only /suspicious and /export are internal/super-admin only).
+  { path: '/audit-logs', acl: { permission: 'audit.read' } },
   // supportTicket.routes.js: GET / only checks role (staff family), no permission.
   { path: '/support-tickets', acl: {} },
   // chat.routes.js: GET /chats is verifyJWT only — any signed-in user.

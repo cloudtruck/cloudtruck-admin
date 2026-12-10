@@ -51,6 +51,18 @@ describe('route-permissions', () => {
     expect(isPathAllowed('/organization/agent-contacts', superAdmin)).toBe(true);
   });
 
+  it('allows /audit-logs for staff with audit.read and denies without it', () => {
+    expect(aclForPath('/audit-logs')).toEqual({ permission: 'audit.read' });
+
+    const staffWithAudit = makeAccess({
+      hasPermission: (key) => key === 'audit.read',
+    });
+    expect(isPathAllowed('/audit-logs', staffWithAudit)).toBe(true);
+
+    const internalWithoutAudit = makeAccess({ isInternal: true });
+    expect(isPathAllowed('/audit-logs', internalWithoutAudit)).toBe(false);
+  });
+
   it('evaluates anyPermission ACLs', () => {
     const access = makeAccess({
       hasAnyPermission: (keys) => keys.includes('organization.read'),
