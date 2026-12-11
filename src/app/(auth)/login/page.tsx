@@ -28,6 +28,18 @@ interface ErrorResponse {
   message?: string;
 }
 
+/**
+ * Resolve the post-login destination from `?next=`.
+ * Only same-origin absolute paths are honoured; `//evil.com` and full URLs are
+ * rejected so the login page can't be used as an open redirect.
+ */
+function getNextPath(): string {
+  if (typeof window === 'undefined') return '/dashboard';
+  const next = new URLSearchParams(window.location.search).get('next');
+  if (next && next.startsWith('/') && !next.startsWith('//')) return next;
+  return '/dashboard';
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { setAuth, isAuthenticated, _hasHydrated } = useAuthStore();
@@ -35,7 +47,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (_hasHydrated && isAuthenticated) {
-      router.push('/dashboard');
+      router.replace(getNextPath());
     }
   }, [isAuthenticated, _hasHydrated, router]);
 
@@ -55,7 +67,7 @@ export default function LoginPage() {
 
       setAuth(user, accessToken);
       toast.success('Login successful!');
-      router.push('/dashboard');
+      router.replace(getNextPath());
     } catch (error: unknown) {
       logger.error('Login failed:', error);
 

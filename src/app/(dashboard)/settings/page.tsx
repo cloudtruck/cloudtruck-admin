@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 
 export default function SettingsPage() {
   const { user } = useAuthStore();
+  const updateUser = useAuthStore((s) => s.updateUser);
   const [editOpen, setEditOpen] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
   const [editData, setEditData] = useState({ name: user?.name || '', email: user?.email || '' });
@@ -77,9 +78,9 @@ export default function SettingsPage() {
     setEditLoading(true);
     try {
       await staffApi.update(user._id, { name: editData.name, email: editData.email });
+      updateUser({ name: editData.name, email: editData.email });
       toast.success('Profile updated successfully');
       setEditOpen(false);
-      // Optionally, refresh user info here
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       toast.error(err.response?.data?.message || 'Failed to update profile');

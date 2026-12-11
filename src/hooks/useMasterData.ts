@@ -4,8 +4,12 @@ import { masterDataApi } from '@/lib/api';
 import { toast } from 'sonner';
 import type { MasterData, ApiErrorResponse } from '@/types';
 
-export function useMasterData(category?: string, options: { enabled?: boolean } = {}) {
+export function useMasterData(
+  category?: string,
+  options: { enabled?: boolean; includeInactive?: boolean } = {}
+) {
   const enabled = options.enabled ?? true;
+  const includeInactive = options.includeInactive ?? false;
   const [data, setData] = useState<MasterData[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -13,7 +17,7 @@ export function useMasterData(category?: string, options: { enabled?: boolean } 
     try {
       setLoading(true);
       const response = category
-        ? await masterDataApi.getByCategory(category)
+        ? await masterDataApi.getByCategory(category, includeInactive)
         : await masterDataApi.list();
 
       if (response.data.success) {
@@ -101,7 +105,7 @@ export function useMasterData(category?: string, options: { enabled?: boolean } 
     if (!enabled) return;
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, enabled]);
+  }, [category, enabled, includeInactive]);
 
   return {
     data,

@@ -85,7 +85,6 @@ export function useEmployees(options: { enabled?: boolean } = {}) {
       const payload: Record<string, unknown> = { ...data };
       if ('status' in payload) {
         payload.isActive = payload.status === 'active';
-        delete payload.status;
       }
       const response = await employeeApi.update(id, payload as UpdateStaffData);
       if (response.data.success) {

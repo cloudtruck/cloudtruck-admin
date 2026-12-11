@@ -10,6 +10,9 @@ const envSchema = z.object({
     .url('NEXT_PUBLIC_WS_URL must be a valid URL (e.g. https://api.cloudtruck.com)')
     .min(1),
   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: z.string().optional(),
+  // "1" enables httpOnly-cookie session auth in middleware; unset keeps the
+  // header-token flow (see src/middleware.ts).
+  NEXT_PUBLIC_COOKIE_AUTH: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

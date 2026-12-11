@@ -28,7 +28,9 @@ interface NavItem {
   href: string;
   icon: React.ElementType;
   children?: NavItem[];
-  permission?: string; // permission key required (super-admin/internal bypass)
+  permission?: string; // permission key required (super-admin holds '*')
+  permissions?: string[]; // every permission key required (super-admin holds '*')
+  internalOnly?: boolean; // only internal / super-admin may see this entry
   roles?: string[]; // allowed roles (if set)
 }
 
@@ -37,17 +39,18 @@ const navigationItems: NavItem[] = [
     label: 'Dashboard',
     href: '/dashboard',
     icon: LayoutDashboard,
+    permission: 'dashboard.view',
   },
   {
     label: 'Indents',
     href: '/bookings',
     icon: Package,
     children: [
-      { label: 'All Indents', href: '/bookings', icon: Package },
-      { label: 'New Indents', href: '/bookings/new-requests', icon: Package },
-      { label: 'E-way Bills', href: '/eway-bills', icon: FileCheck },
-      { label: 'LRs', href: '/lrs', icon: FileText },
-      { label: 'Invoices', href: '/invoices', icon: FileText },
+      { label: 'All Indents', href: '/bookings', icon: Package, permission: 'booking.read' },
+      { label: 'New Indents', href: '/bookings/new-requests', icon: Package, permission: 'booking.read' },
+      { label: 'E-way Bills', href: '/eway-bills', icon: FileCheck, permission: 'eway-bill.read' },
+      { label: 'LRs', href: '/lrs', icon: FileText, permission: 'booking.read' },
+      { label: 'Invoices', href: '/invoices', icon: FileText, permission: 'booking.read' },
     ],
   },
   {
@@ -55,10 +58,11 @@ const navigationItems: NavItem[] = [
     href: '/drivers',
     icon: Users,
     children: [
-      { label: 'All Drivers', href: '/drivers', icon: Users },
-      { label: 'Available Drivers', href: '/drivers?status=available', icon: Users },
-      { label: 'Approvals', href: '/drivers/approvals', icon: Users },
-      { label: 'Payment Requests', href: '/drivers/payouts', icon: DollarSign },
+      { label: 'All Drivers', href: '/drivers', icon: Users, permission: 'driver.read' },
+      { label: 'Available Drivers', href: '/drivers?status=available', icon: Users, permission: 'driver.read' },
+      { label: 'Approvals', href: '/drivers/approvals', icon: Users, permission: 'driver.read' },
+      // wallet.routes.js: payout approval requires payout.approve.
+      { label: 'Payment Requests', href: '/drivers/payouts', icon: DollarSign, permission: 'payout.approve' },
     ],
   },
   {
@@ -66,8 +70,8 @@ const navigationItems: NavItem[] = [
     href: '/vehicles',
     icon: Truck,
     children: [
-      { label: 'All Vehicles', href: '/vehicles', icon: Truck },
-      { label: 'Approvals', href: '/vehicles/approvals', icon: Truck },
+      { label: 'All Vehicles', href: '/vehicles', icon: Truck, permission: 'vehicle.read' },
+      { label: 'Approvals', href: '/vehicles/approvals', icon: Truck, permission: 'vehicle.read' },
     ],
   },
   {
@@ -75,28 +79,32 @@ const navigationItems: NavItem[] = [
     href: '/tracking',
     icon: MapPin,
     children: [
-      { label: 'Live Trips', href: '/tracking/live-trips', icon: MapPin },
-      { label: 'Map View', href: '/tracking/map', icon: MapPin },
+      { label: 'Live Trips', href: '/tracking/live-trips', icon: MapPin, permission: 'tracking.read' },
+      { label: 'Map View', href: '/tracking/map', icon: MapPin, permission: 'tracking.read' },
     ],
   },
   {
     label: 'Payments',
     href: '/payments',
     icon: DollarSign,
+    permission: 'payment.read',
   },
   {
     label: 'Reports',
     href: '/reports',
     icon: FileText,
+    // Mirrors the /reports ROUTE_ACL: stats/trends need booking.read and the
+    // status breakdown needs booking.update-status.
+    permissions: ['booking.read', 'booking.update-status'],
   },
   {
     label: 'Suppliers',
     href: '/suppliers',
     icon: Building2,
     children: [
-      { label: 'All Suppliers', href: '/suppliers', icon: Building2 },
-      { label: 'Approvals', href: '/suppliers/approvals', icon: FileCheck },
-      { label: 'Payouts', href: '/suppliers/payouts', icon: DollarSign },
+      { label: 'All Suppliers', href: '/suppliers', icon: Building2, permission: 'supplier.read' },
+      { label: 'Approvals', href: '/suppliers/approvals', icon: FileCheck, permission: 'supplier.read' },
+      { label: 'Payouts', href: '/suppliers/payouts', icon: DollarSign, permission: 'supplier.read' },
     ],
   },
   {
@@ -107,10 +115,12 @@ const navigationItems: NavItem[] = [
       { label: 'Employees', href: '/organization/employees', icon: Users, permission: 'staff.read' },
       { label: 'Roles', href: '/organization/roles', icon: Settings, permission: 'staff.manage' },
       { label: 'Master Data', href: '/organization/master', icon: FileText, permission: 'master-data.read' },
-      { label: 'Accounts', href: '/organization/accounts', icon: DollarSign, permission: 'organization.read' },
+      // account.routes.js: GET / requires staff.manage.
+      { label: 'Accounts', href: '/organization/accounts', icon: DollarSign, permission: 'staff.manage' },
       { label: 'Settings', href: '/organization/settings', icon: Settings, permission: 'organization.read' },
       { label: 'Branches', href: '/organization/branches', icon: Building2, permission: 'staff.manage' },
-      { label: 'Agent Contacts', href: '/organization/agent-contacts', icon: Phone, permission: 'staff.read' },
+      // agentContact.routes.js: checkRole('internal', 'super-admin').
+      { label: 'Agent Contacts', href: '/organization/agent-contacts', icon: Phone, internalOnly: true },
     ],
   },
 ];
@@ -140,13 +150,11 @@ export function Sidebar() {
   const { hasPermission, isSuperAdmin, isInternal } = usePermissions();
 
   const canShow = (item: NavItem): boolean => {
-    if (item.roles && item.roles.length && !item.roles.includes('*')) {
-      // roles not enforced via user role here; rely on permissions
-    }
-    if (item.permission) {
-      if (isSuperAdmin || isInternal) return true;
-      return hasPermission(item.permission);
-    }
+    // internalOnly mirrors the backend checkRole('internal', 'super-admin')
+    // guard; everything else is a plain permission check (super-admin holds '*').
+    if (item.internalOnly) return isSuperAdmin || isInternal;
+    if (item.permissions) return item.permissions.every((p) => hasPermission(p));
+    if (item.permission) return hasPermission(item.permission);
     return true;
   };
 

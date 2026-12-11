@@ -7,9 +7,13 @@ import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { Truck } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, isHydrated } = useAuth(true);
+  const { user, isHydrated, isRestoring, isAuthenticated } = useAuth(true);
 
-  if (!isHydrated || (isHydrated && !user)) {
+  // A persisted `user` alone is not a session: the access token is in memory only.
+  // useAuth() restores it from the httpOnly cookie (or redirects to /login), so
+  // hold the loader until isAuthenticated. Child effects must not fire API calls
+  // before the token exists, or they 401 while the refresh is in flight.
+  if (!isHydrated || isRestoring || !user || !isAuthenticated) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="flex items-center gap-2">

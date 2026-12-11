@@ -232,6 +232,8 @@ interface StatusData {
   color: string;
 }
 
+const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+
 // Circle color palette
 const C = {
   green: { borderColor: '#22c55e', bgColor: '#dcfce7' },
@@ -292,8 +294,6 @@ export default function DashboardPage() {
   // WebSocket — subscribe to notification:new to trigger a soft refresh
   const { on } = useWebSocket('/notifications');
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
   const buildStages = useCallback(
     (
@@ -426,7 +426,7 @@ export default function DashboardPage() {
         return next;
       });
     },
-    [pct]
+    []
   );
 
   const fetchDashboardData = useCallback(async () => {
@@ -576,7 +576,6 @@ export default function DashboardPage() {
     Promise.all([fetchDashboardData(), fetchAllRingCounts()]).finally(() =>
       setLoadingStageBookings(false)
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchDashboardData, fetchAllRingCounts]);
 
   // Soft-refresh dashboard when a new notification arrives (booking status change, etc.)
@@ -744,7 +743,7 @@ export default function DashboardPage() {
     } finally {
       setLoadingAvailable(false);
     }
-  }, [canReadVehicles, pct]);
+  }, [canReadVehicles]);
 
   const handleCardClick = (idx: number) => {
     setSelectedStageIdx(idx);

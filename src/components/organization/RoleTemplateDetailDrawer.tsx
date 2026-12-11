@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Edit, Users, Shield, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import type { RoleTemplate } from '@/types';
 
 interface RoleTemplateDetailDrawerProps {
@@ -32,6 +33,9 @@ export function RoleTemplateDetailDrawer({
   onClose,
   onEdit,
 }: RoleTemplateDetailDrawerProps) {
+  // Matches RoleTemplateTable: only super-admins may edit templates.
+  const { isSuperAdmin } = usePermissions();
+
   // Group permissions by resource
   const permissionsByResource = template.permissions.reduce((acc, perm) => {
     const permission = typeof perm === 'string' ? { key: perm } : perm;
@@ -49,10 +53,12 @@ export function RoleTemplateDetailDrawer({
         <SheetHeader className="px-6 pt-6 pr-14 pb-2">
           <div className="flex items-center justify-between gap-3">
             <SheetTitle className="text-lg">{template.templateName}</SheetTitle>
-            <Button onClick={onEdit} size="sm" variant="outline" className="shrink-0">
-              <Edit className="h-4 w-4 mr-2" />
-              Edit
-            </Button>
+            {isSuperAdmin && (
+              <Button onClick={onEdit} size="sm" variant="outline" className="shrink-0">
+                <Edit className="h-4 w-4 mr-2" />
+                Edit
+              </Button>
+            )}
           </div>
         </SheetHeader>
 

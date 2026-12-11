@@ -1749,12 +1749,15 @@ export default function OrganisationPage() {
   const { createDeleteRequest } = useDeleteRequests({ autoFetch: false });
   const { data: materialTypes, refetch: refetchMaterialTypes } = useMasterData('material-type', {
     enabled: effectiveTab === 'master',
+    includeInactive: true,
   });
   const { data: truckTypes, refetch: refetchTruckTypes } = useMasterData('truck-type', {
     enabled: effectiveTab === 'lane' || effectiveTab === 'master',
+    includeInactive: true,
   });
   const { data: chargeTypes, refetch: refetchChargeTypes } = useMasterData('charge-type', {
     enabled: effectiveTab === 'master',
+    includeInactive: true,
   });
   const { data: locations } = useMasterData('location', { enabled: effectiveTab === 'lane' });
   const {
@@ -1762,7 +1765,7 @@ export default function OrganisationPage() {
     loading: lanesLoading,
     refetch: refetchLanes,
     deleteItem: deleteLane,
-  } = useMasterData('lane', { enabled: effectiveTab === 'lane' });
+  } = useMasterData('lane', { enabled: effectiveTab === 'lane', includeInactive: true });
   const { pagination } = useEmployeeStore();
 
   const branchCount = branches.length;

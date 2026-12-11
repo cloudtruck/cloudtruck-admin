@@ -27,6 +27,7 @@ interface Message {
 
 export default function ChatPage() {
   const user = useAuthStore((s) => s.user);
+  const userId = (user as { _id?: string } | null)?._id;
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loadingConvs, setLoadingConvs] = useState(true);
@@ -37,25 +38,48 @@ export default function ChatPage() {
   const [typingUser, setTypingUser] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Mirrors the selected conversation so socket callbacks always read the
+  // current value instead of a stale render's closure.
+  const selectedIdRef = useRef<string | null>(null);
 
-  const handleIncomingMessage = useCallback((msg: Message) => {
-    setMessages((prev) => {
-      if (prev.some((m) => m._id === msg._id)) return prev;
-      return [...prev, msg];
-    });
-    // Update lastMessage in conversation list
-    setConversations((prev) =>
-      prev.map((c) =>
-        c._id === msg.conversation
-          ? {
-              ...c,
-              lastMessage: { text: msg.text, sentAt: msg.createdAt },
-              updatedAt: msg.createdAt,
-            }
-          : c
-      )
-    );
-  }, []);
+  useEffect(() => {
+    selectedIdRef.current = selected?._id ?? null;
+  }, [selected]);
+
+  const handleIncomingMessage = useCallback(
+    (msg: Message) => {
+      const isSelected = msg.conversation === selectedIdRef.current;
+
+      // Only append to the open thread; messages for other conversations
+      // must never leak into the selected one.
+      if (isSelected) {
+        setMessages((prev) => {
+          if (prev.some((m) => m._id === msg._id)) return prev;
+          return [...prev, msg];
+        });
+      }
+
+      // Refresh the conversation list; mark other threads unread.
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c._id !== msg.conversation) return c;
+          const updated: Conversation = {
+            ...c,
+            lastMessage: { text: msg.text, sentAt: msg.createdAt },
+            updatedAt: msg.createdAt,
+          };
+          if (!isSelected && userId) {
+            updated.unreadCounts = {
+              ...(c.unreadCounts ?? {}),
+              [userId]: (c.unreadCounts?.[userId] ?? 0) + 1,
+            };
+          }
+          return updated;
+        })
+      );
+    },
+    [userId]
+  );
 
   const handleTyping = useCallback((data: { userId: string; name: string; typing: boolean }) => {
     if (data.typing) {
