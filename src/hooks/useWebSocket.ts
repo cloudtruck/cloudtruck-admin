@@ -8,22 +8,25 @@ import { WS_BASE_URL } from '@/lib/constants';
 
 export function useWebSocket(namespace: string = '', onConnect?: (socket: Socket) => void) {
   const socketRef = useRef<Socket | null>(null);
-  const { accessToken, isAuthenticated } = useAuthStore();
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const hasToken = !!accessToken;
 
-  // The socket is rebuilt whenever the access token changes (refresh, re-login);
-  // the latest connect handler must be used without re-creating listeners.
+  // The socket is created once per (namespace, isAuthenticated). Token refreshes
+  // do not rebuild it: auth is a function, so socket.io reads the latest token on
+  // every (re)connect. The latest connect handler is used without re-creating listeners.
   const onConnectRef = useRef(onConnect);
   useEffect(() => {
     onConnectRef.current = onConnect;
   }, [onConnect]);
 
   useEffect(() => {
-    if (!isAuthenticated || !accessToken) return;
+    if (!isAuthenticated || !hasToken) return;
 
     const url = `${WS_BASE_URL}${namespace}`;
 
     const socket = io(url, {
-      auth: { token: accessToken },
+      auth: (cb) => cb({ token: useAuthStore.getState().accessToken }),
       transports: ['websocket', 'polling'],
     });
     socketRef.current = socket;
@@ -37,6 +40,14 @@ export function useWebSocket(namespace: string = '', onConnect?: (socket: Socket
       logger.debug(`WebSocket disconnected from ${namespace || '/'}`);
     });
 
+    socket.on('connect_error', (error) => {
+      // A server middleware rejection (e.g. expired token) sets socket.active to
+      // false and socket.io stops retrying. Wait for a refreshed token; the
+      // reconnect effect below handles that.
+      if (!socket.active) return;
+      logger.debug(`WebSocket connect error on ${namespace || '/'}, retrying`, error);
+    });
+
     socket.on('error', (error) => {
       logger.error('WebSocket error:', error);
     });
@@ -45,7 +56,15 @@ export function useWebSocket(namespace: string = '', onConnect?: (socket: Socket
       socket.disconnect();
       if (socketRef.current === socket) socketRef.current = null;
     };
-  }, [namespace, accessToken, isAuthenticated]);
+  }, [namespace, isAuthenticated, hasToken]);
+
+  // A socket rejected by the server stays down until something reconnects it.
+  // When a refreshed token arrives, reconnect it; the auth function sends the new token.
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !accessToken) return;
+    if (!socket.connected && !socket.active) socket.connect();
+  }, [accessToken]);
 
   const emit = useCallback((event: string, data: unknown) => {
     socketRef.current?.emit(event, data);
@@ -128,8 +147,7 @@ export function useTrackingWebSocket() {
   const user = useAuthStore((s) => s.user);
 
   // Booking rooms the caller asked to watch. Server-side room membership does
-  // not survive a reconnect (or the socket rebuild on token refresh), so the
-  // subscriptions are replayed on every connect.
+  // not survive a reconnect, so the subscriptions are replayed on every connect.
   const subscribedBookingIdsRef = useRef<Set<string>>(new Set());
 
   const joinBooking = useCallback(

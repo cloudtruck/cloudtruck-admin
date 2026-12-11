@@ -20,7 +20,9 @@ export const ORG_TABS: Array<{ key: OrgTabKey; label: string; permission?: strin
   { key: 'accounts', label: 'Accounts', permission: 'organization.read' },
   { key: 'address', label: 'Address', permission: 'organization.read' },
   { key: 'lane', label: 'Lane', permission: 'master-data.read' },
-  { key: 'master', label: 'Master', permission: 'master-data.read' },
+  // The Master tab is mostly organization settings (GET /organization/settings
+  // requires organization.read); master-data-only users use /organization/master.
+  { key: 'master', label: 'Master', permission: 'organization.read' },
   { key: 'roles', label: 'Roles', permission: 'staff.manage' },
   { key: 'settings', label: 'Settings', permission: 'organization.read' },
 ];

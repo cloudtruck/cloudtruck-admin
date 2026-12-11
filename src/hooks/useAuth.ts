@@ -45,18 +45,22 @@ export async function logoutSession(): Promise<void> {
   }
 }
 
-/** Re-establish the session from the httpOnly cookie once per page load. */
-let restoreAttempted = false;
+/**
+ * Re-establish the session from the httpOnly cookie once per page load. Every
+ * caller gets the same promise, so a second caller (React StrictMode runs effects
+ * twice) waits for the in-flight refresh instead of seeing a logged-out state.
+ */
+let restorePromise: Promise<void> | null = null;
 
 export function restoreSession(): Promise<void> {
   const state = useAuthStore.getState();
-  if (!state._hasHydrated || restoreAttempted) return Promise.resolve();
+  if (!state._hasHydrated) return Promise.resolve();
+  if (restorePromise) return restorePromise;
   // Already authenticated in this SPA session (e.g. straight after login).
   if (state.isAuthenticated && state.accessToken) return Promise.resolve();
 
-  restoreAttempted = true;
   state.setRestoring(true);
-  return (async () => {
+  restorePromise = (async () => {
     try {
       // refreshAccessToken stores the token and (when returned) the fresh profile.
       await refreshAccessToken();
@@ -67,6 +71,7 @@ export function restoreSession(): Promise<void> {
       useAuthStore.getState().setRestoring(false);
     }
   })();
+  return restorePromise;
 }
 
 export function useAuth(requireAuth = true) {

@@ -27,16 +27,18 @@ export function useChatSocket({
 }: UseChatSocketOptions) {
   const socketRef = useRef<Socket | null>(null);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const hasToken = !!accessToken;
 
   // Keep the latest callbacks in a ref: the socket listeners are registered
-  // once per accessToken and must never call a stale closure.
+  // once per socket and must never call a stale closure.
   const handlersRef = useRef({ onMessage, onTyping, onRead });
   useEffect(() => {
     handlersRef.current = { onMessage, onTyping, onRead };
   });
 
-  // The socket is rebuilt whenever the access token changes (refresh, re-login).
-  // Server-side room membership does not survive that, so track the open
+  // The socket is created once per login. Auth is a function, so every (re)connect
+  // reads the latest token and token refreshes do not rebuild the socket.
+  // Server-side room membership does not survive a reconnect, so track the open
   // conversation and rejoin on every (re)connect.
   const conversationIdRef = useRef(conversationId);
   useEffect(() => {
@@ -44,10 +46,10 @@ export function useChatSocket({
   }, [conversationId]);
 
   useEffect(() => {
-    if (!accessToken) return;
+    if (!hasToken) return;
 
     const socket = io(`${process.env.NEXT_PUBLIC_WS_URL}/chat`, {
-      auth: { token: accessToken },
+      auth: (cb) => cb({ token: useAuthStore.getState().accessToken }),
       transports: ['websocket'],
     });
 
@@ -70,6 +72,14 @@ export function useChatSocket({
       socket.disconnect();
       socketRef.current = null;
     };
+  }, [hasToken]);
+
+  // A socket rejected by the server stays down until something reconnects it.
+  // When a refreshed token arrives, reconnect it; the auth function sends the new token.
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !accessToken) return;
+    if (!socket.connected && !socket.active) socket.connect();
   }, [accessToken]);
 
   useEffect(() => {

@@ -24,6 +24,12 @@ describe('visibleOrgTabs', () => {
     ]);
   });
 
+  it('hides the Master tab without organization.read (it loads /organization/settings)', () => {
+    const visible = visibleOrgTabs((key) => key === 'master-data.read');
+
+    expect(visible.map((tab) => tab.key)).toEqual(['lane']);
+  });
+
   it('exposes every organisation tab in the catalogue', () => {
     expect(ORG_TABS.map((tab) => tab.key)).toEqual([
       'branches',

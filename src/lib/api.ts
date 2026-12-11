@@ -600,7 +600,7 @@ export const masterDataApi = {
   list: (params?: { category?: string; isActive?: boolean }) =>
     api.get<ApiResponse<MasterData[]>>('/master-data', { params }),
 
-  getByCategory: (category: string, includeInactive = true) =>
+  getByCategory: (category: string, includeInactive = false) =>
     api.get<ApiResponse<MasterData[]>>(
       `/master-data/category/${category}?includeInactive=${includeInactive}`
     ),

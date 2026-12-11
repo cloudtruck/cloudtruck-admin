@@ -32,7 +32,9 @@ const CATEGORIES = [
 
 export default function MasterDataPage() {
   const [selectedCategory, setSelectedCategory] = useState<MasterData['category']>('truck-type');
-  const { data, loading, deleteItem, refetch } = useMasterData(selectedCategory);
+  const { data, loading, deleteItem, refetch } = useMasterData(selectedCategory, {
+    includeInactive: true,
+  });
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<MasterData | null>(null);
 

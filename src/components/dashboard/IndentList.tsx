@@ -18,6 +18,8 @@ import {
   InboxIcon,
   Phone,
   Pencil,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Booking } from '@/types';
 import { Staff } from '@/types/organization.types';
@@ -175,6 +177,9 @@ interface IndentListProps {
   showStageTats?: boolean; // Indent/Confirmed/S-in timestamps + I-C/C-Sin/Sin-Sout TATs
 }
 
+// Rows per page — matches the standard 20 used by the other list tables
+const PAGE_SIZE = 20;
+
 // Helper: get timestamp of a specific status from statusHistory
 function getStatusTime(b: Booking, status: string): string | undefined {
   return b.statusHistory?.find((h) => h.status === status)?.timestamp;
@@ -248,6 +253,9 @@ export function IndentList({
   const [deleteTarget, setDeleteTarget] = useState<Booking | null>(null);
   const [remarks, setRemarks] = useState('');
   const [deleting, setDeleting] = useState(false);
+
+  // Client-side pagination over the already-loaded bookings
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
   const [deletingLR, setDeletingLR] = useState(false);
@@ -348,6 +356,11 @@ export function IndentList({
     if (supervisorEditId) document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [supervisorEditId]);
+
+  // Reset to the first page whenever the stage/ring being viewed changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [stageTitle]);
 
   async function handleSupervisorChange(bookingId: string, staffMember: Staff) {
     setSavingSupervisor(true);
@@ -558,6 +571,13 @@ export function IndentList({
     );
   }
 
+  const totalPages = Math.max(1, Math.ceil(bookings.length / PAGE_SIZE));
+  // Clamp in case the list shrinks (e.g. refresh) while on a later page
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedBookings = bookings.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const showingFrom = bookings.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const showingTo = Math.min(safePage * PAGE_SIZE, bookings.length);
+
   if (loading) {
     return (
       <div className="space-y-2 p-4">
@@ -634,7 +654,7 @@ export function IndentList({
               </tr>
             </thead>
             <tbody>
-              {bookings.map((b, i) => {
+              {paginatedBookings.map((b, i) => {
                 const indentTs = b.createdAt;
                 const confirmedTs = getStatusTime(b, 'assigned');
                 const sinTs = getStatusTime(b, 'loaded') || getStatusTime(b, 'reached-pickup');
@@ -991,6 +1011,36 @@ export function IndentList({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 border-t border-gray-100">
+          <div className="text-xs text-gray-500">
+            Showing {showingFrom} to {showingTo} of {bookings.length} results
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setCurrentPage(safePage - 1)}
+              disabled={safePage === 1}
+              className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Previous
+            </button>
+            <span className="text-xs text-gray-500 px-1">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage(safePage + 1)}
+              disabled={safePage === totalPages}
+              className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 

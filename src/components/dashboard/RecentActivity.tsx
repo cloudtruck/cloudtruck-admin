@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
@@ -15,7 +16,8 @@ interface Activity {
   _id: string;
   type: 'booking_created' | 'driver_assigned' | 'status_update' | 'pod_uploaded' | 'payment_received';
   message: string;
-  bookingId?: string;
+  bookingId?: string; // human BK… id
+  entityId?: string; // Mongo booking _id, for linking to /bookings/[id]
   timestamp: string;
   metadata?: Record<string, string>;
 }
@@ -87,7 +89,7 @@ export function RecentActivity({ activities, loading }: RecentActivityProps) {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {activities.map((activity) => {
+          {activities.slice(0, 8).map((activity) => {
             const Icon = activityIcons[activity.type] || AlertCircle;
             const colorClass = activityColors[activity.type] || 'text-gray-600 bg-gray-100';
 
@@ -99,9 +101,17 @@ export function RecentActivity({ activities, loading }: RecentActivityProps) {
                 <div className="flex-1 space-y-1">
                   <p className="text-sm font-medium">{activity.message}</p>
                   {activity.bookingId && (
-                    <Badge variant="outline" className="text-xs">
-                      {activity.bookingId}
-                    </Badge>
+                    activity.entityId ? (
+                      <Link href={`/bookings/${activity.entityId}`}>
+                        <Badge variant="outline" className="text-xs hover:bg-accent">
+                          {activity.bookingId}
+                        </Badge>
+                      </Link>
+                    ) : (
+                      <Badge variant="outline" className="text-xs">
+                        {activity.bookingId}
+                      </Badge>
+                    )
                   )}
                   <p className="text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true })}
