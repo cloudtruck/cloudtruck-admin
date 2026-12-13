@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { bookingApi, staffApi, vehicleApi, paymentApi } from '@/lib/api';
 import { Booking, Staff } from '@/types';
+import { AssignBidderButton } from '@/components/bookings/AssignBidderButton';
 import { AssignConfirmModal, type MatchedVehicle } from '@/components/bookings/AssignConfirmModal';
 import { cn } from '@/lib/utils';
 import { PhoneLink } from '@/components/common/PhoneLink';
@@ -1476,11 +1477,13 @@ function MatchedTrucksModal({
   initialTab,
   onClose,
   onAssign,
+  onBidderAssigned,
 }: {
   booking: Booking;
   initialTab: TruckTab;
   onClose: () => void;
   onAssign: (vehicle: MatchedVehicle) => void;
+  onBidderAssigned: () => void;
 }) {
   const [tab, setTab] = useState<TruckTab>(initialTab);
   const [ownVehicles, setOwnVehicles] = useState<any[]>([]);
@@ -1760,7 +1763,7 @@ function MatchedTrucksModal({
             {rows.map((row: any, i: number) => (
               <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
                 <td className="px-4 py-2.5">
-                  <AssignBtn row={row} rowType="other" />
+                  <AssignBidderButton booking={booking} bid={row} onAssigned={onBidderAssigned} />
                 </td>
                 <td className="px-4 py-2.5 text-gray-700">
                   <div className="font-medium">{row.name || '—'}</div>
@@ -2552,6 +2555,11 @@ export default function IndentsPage() {
           onAssign={(vehicle) => {
             setVehicleAssignTarget({ booking: truckModalTarget!.booking, vehicle });
             setTruckModalTarget(null);
+          }}
+          onBidderAssigned={() => {
+            setTruckModalTarget(null);
+            setMatchedRefresh((n) => n + 1);
+            fetchBookings();
           }}
         />
       )}

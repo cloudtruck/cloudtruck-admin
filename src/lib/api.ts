@@ -114,6 +114,9 @@ export const bookingApi = {
   assignDriver: (id: string, data: { driverId: string; vehicleId: string; notes?: string }) =>
     api.post<ApiResponse<Booking>>(`/bookings/${id}/assign-driver`, data),
 
+  assignBidder: (id: string, data: { driverId: string } | { supplierId: string }) =>
+    api.post<ApiResponse<Booking>>(`/bookings/${id}/assign-bidder`, data),
+
   addNote: (id: string, data: { text: string }) =>
     api.post<ApiResponse<any>>(`/bookings/${id}/notes`, data),
 
