@@ -39,7 +39,6 @@ export default function MasterDataPage() {
   const [editingItem, setEditingItem] = useState<MasterData | null>(null);
 
   const { user } = useAuthStore();
-  const isStaff = user?.role === 'staff';
   const canManagePolicy = user?.role === 'super-admin';
   const canApprove = user?.role === 'admin' || user?.role === 'super-admin';
 

@@ -66,6 +66,7 @@ export default function OrganizationSettingsPage() {
         sgstRate: tax.sgstRate ?? 9,
         igstRate: tax.igstRate ?? 18,
       };
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- copy loaded settings into editable local state; deriving would discard unsaved edits
       setLocalSettings(newSettings);
       setLastSavedSettings(newSettings);
     }

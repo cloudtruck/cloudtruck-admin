@@ -382,6 +382,7 @@ export function VehicleTable({
             const driver = typeof vehicle.driver === 'object' ? vehicle.driver : null;
             const insuranceExpiry = vehicle.expiryDates?.insurance;
             const isExpiringSoon = insuranceExpiry
+              // eslint-disable-next-line react-hooks/purity -- 30-day expiry window is relative to render time; freezing "now" at mount would go stale
               ? new Date(insuranceExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
               : false;
 

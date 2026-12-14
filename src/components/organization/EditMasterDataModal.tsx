@@ -31,6 +31,7 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
   const [imagePreview, setImagePreview] = useState<string | null>(item.imageUrl || null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- seed editable form/image from the item being edited when the modal opens
     setFormData({
       displayName: item.displayName || '',
       description: item.description || '',

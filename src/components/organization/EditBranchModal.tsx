@@ -25,6 +25,7 @@ export function EditBranchModal({ branch, open, onClose, onSave }: EditBranchMod
 
   useEffect(() => {
     if (branch) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- seed editable form from the branch being edited; a remount-key fix would change modal lifecycle
       setFormData({
         branchName: branch.branchName || '',
         region: branch.region || '',

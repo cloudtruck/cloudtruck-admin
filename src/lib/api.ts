@@ -39,6 +39,8 @@ import type {
   DeleteRequestPagination,
   Branch,
   AgentContact,
+  VehicleRate,
+  UpsertVehicleRate,
   PlannedRoute,
   WalletTransaction,
   UnloadingTruck,
@@ -767,6 +769,13 @@ export const marketRateApi = {
   getCities: () => api.get<ApiResponse<string[]>>('/market-rates/cities'),
   getTrends: (params?: { origin?: string; destination?: string; days?: number }) =>
     api.get<ApiResponse<any[]>>('/market-rates/trends', { params }),
+};
+
+// Vehicle Rate APIs
+export const vehicleRateApi = {
+  list: () => api.get<ApiResponse<VehicleRate[]>>('/vehicle-rates'),
+  upsert: (truckType: string, data: { ratePerKm: number; isActive?: boolean }) =>
+    api.put<ApiResponse<UpsertVehicleRate>>(`/vehicle-rates/${encodeURIComponent(truckType)}`, data),
 };
 
 // Support Tickets API

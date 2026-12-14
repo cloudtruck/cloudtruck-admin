@@ -29,6 +29,7 @@ export function EditAddressModal({ address, open, onClose, onSave }: EditAddress
 
   useEffect(() => {
     if (address) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- seed editable form from the address being edited; a remount-key fix would change modal lifecycle
       setFormData({
         name: address.name || '',
         address: address.address || '',

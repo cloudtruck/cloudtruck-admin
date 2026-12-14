@@ -35,7 +35,7 @@ export function PermissionGuard({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-16">
         <div className="bg-white rounded border px-6 py-8 max-w-md w-full mx-4 text-center">
-          <h2 className="text-base font-semibold text-gray-900">Couldn't load your permissions</h2>
+          <h2 className="text-base font-semibold text-gray-900">Couldn&apos;t load your permissions</h2>
           <p className="text-sm text-gray-500 mt-2">
             You may not have access to this area. Please retry.
           </p>

@@ -251,6 +251,7 @@ export function DriverTabTable({
             const shortId = `SMD${idx + 1}`;
             const licenseExpiry = driver.licenseExpiry;
             const isExpiring = licenseExpiry
+              // eslint-disable-next-line react-hooks/purity -- 30-day expiry window is relative to render time; freezing "now" at mount would go stale
               ? new Date(licenseExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
               : false;
 

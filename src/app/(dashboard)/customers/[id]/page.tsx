@@ -479,7 +479,7 @@ function AllTripsTab({ customerId }: { customerId: string }) {
   );
 }
 
-function PaymentTermsTab({ customer }: { customer: Customer }) {
+function PaymentTermsTab() {
   const sections = [
     {
       label: 'Own',
@@ -1053,7 +1053,7 @@ export default function CustomerDetailPage({ params }: Props) {
         {tab === 'users' && (
           <UsersTab customerId={id} customer={customer} onRefresh={fetchCustomer} />
         )}
-        {tab === 'payment-terms' && <PaymentTermsTab customer={customer} />}
+        {tab === 'payment-terms' && <PaymentTermsTab />}
         {tab === 'address' && <AddressTab customer={customer} />}
         {tab === 'comment' && <CommentTab customerId={id} />}
       </div>

@@ -3,6 +3,7 @@ export interface RouteAcl {
   anyPermission?: string[];
   allPermissions?: string[];
   internalOnly?: boolean;
+  superAdminOnly?: boolean;
 }
 
 export interface Access {
@@ -47,6 +48,8 @@ export const ROUTE_ACL: Array<{ path: string; acl: RouteAcl }> = [
   { path: '/organization/roles', acl: { permission: 'staff.manage' } },
   // agentContact.routes.js: checkRole('internal', 'super-admin') for the list.
   { path: '/organization/agent-contacts', acl: { internalOnly: true } },
+  // vehicleRate.routes.js: list/upsert require checkRole('super-admin').
+  { path: '/organization/vehicle-rates', acl: { superAdminOnly: true } },
   { path: '/organization', acl: { anyPermission: ['staff.read', 'organization.read', 'master-data.read'] } },
   // audit.routes.js: main log/stats routes allow staff with audit.read
   // (only /suspicious and /export are internal/super-admin only).
@@ -98,6 +101,7 @@ export function isPathAllowed(pathname: string, access: Access): boolean {
   // are listed explicitly with an empty acl above.
   if (!acl) return false;
   if (acl.internalOnly) return access.isInternal || access.isSuperAdmin;
+  if (acl.superAdminOnly) return access.isSuperAdmin;
   if (acl.anyPermission) return access.hasAnyPermission(acl.anyPermission);
   if (acl.allPermissions) return acl.allPermissions.every((k) => access.hasPermission(k));
   if (acl.permission) return access.hasPermission(acl.permission);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -183,7 +183,7 @@ export default function CreateIndentPage() {
   const [supplierList, setSupplierList] = useState<Supplier[]>([]);
   const [formData, setFormData] = useState({ ...emptyForm });
   const [dlForm, setDlForm] = useState({ ...emptyDirectLoad });
-  const [lrForm, setLrForm] = useState({ ...emptyCreateLR });
+  const [lrForm] = useState({ ...emptyCreateLR });
   const [diForm, setDiForm] = useState({ ...emptyDirectInvoice });
   const [cities, setCities] = useState<{ name: string; state: string }[]>([]);
 
@@ -197,12 +197,6 @@ export default function CreateIndentPage() {
 
   const setDl = (key: keyof typeof emptyDirectLoad, value: unknown) =>
     setDlForm((prev) => ({ ...prev, [key]: value }));
-
-  const setLr = (key: keyof typeof emptyCreateLR, value: unknown) =>
-    setLrForm((prev) => ({ ...prev, [key]: value }));
-
-  const setDi = (key: keyof typeof emptyDirectInvoice, value: unknown) =>
-    setDiForm((prev) => ({ ...prev, [key]: value }));
 
   useEffect(() => {
     fetchCustomers();
@@ -488,10 +482,6 @@ export default function CreateIndentPage() {
       (dstLoc?.metadata?.city as string) ||
       findCity(formData.destinationCode)?.name ||
       formData.destinationCode;
-    const pickupState =
-      (srcLoc?.metadata?.state as string) || findCity(formData.sourceCode)?.state || undefined;
-    const dropState =
-      (dstLoc?.metadata?.state as string) || findCity(formData.destinationCode)?.state || undefined;
     const pickupAddress =
       formData.consignorAddress ||
       (srcLoc?.metadata?.address as string) ||
@@ -604,10 +594,6 @@ export default function CreateIndentPage() {
       (dstLoc?.metadata?.city as string) ||
       findCity(dlForm.destinationCode)?.name ||
       dlForm.destinationCode;
-    const pickupState =
-      (srcLoc?.metadata?.state as string) || findCity(dlForm.sourceCode)?.state || undefined;
-    const dropState =
-      (dstLoc?.metadata?.state as string) || findCity(dlForm.destinationCode)?.state || undefined;
     const pickupAddress =
       (srcLoc?.metadata?.address as string) || srcLoc?.displayName || pickupCity;
     const dropAddress = (dstLoc?.metadata?.address as string) || dstLoc?.displayName || dropCity;
@@ -707,10 +693,6 @@ export default function CreateIndentPage() {
       (dstLoc?.metadata?.city as string) ||
       findCity(diForm.destinationCode)?.name ||
       diForm.destinationCode;
-    const pickupState =
-      (srcLoc?.metadata?.state as string) || findCity(diForm.sourceCode)?.state || undefined;
-    const dropState =
-      (dstLoc?.metadata?.state as string) || findCity(diForm.destinationCode)?.state || undefined;
     const pickupAddress =
       (srcLoc?.metadata?.address as string) || srcLoc?.displayName || pickupCity;
     const dropAddress = (dstLoc?.metadata?.address as string) || dstLoc?.displayName || dropCity;

@@ -24,7 +24,7 @@ const TABS: { label: string; value: TabValue }[] = [
 ];
 
 export default function EwayBillsPage() {
-  const { user } = useAuth();
+  useAuth();
   const [activeTab, setActiveTab] = useState<TabValue>('part-b-pending');
   const {
     setEwayBills,
@@ -33,7 +33,6 @@ export default function EwayBillsPage() {
     setError,
     filters,
     pagination,
-    openCreateModal,
     openFindModal,
   } = useEwayBillStore();
 

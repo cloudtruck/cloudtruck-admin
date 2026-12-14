@@ -67,22 +67,6 @@ function Td({ children, className }: { children: React.ReactNode; className?: st
   );
 }
 
-function PctCell({ count, pct, good }: { count: number; pct: number; good?: boolean }) {
-  const color = good
-    ? pct >= 80
-      ? 'text-green-600'
-      : pct >= 50
-        ? 'text-yellow-600'
-        : 'text-red-500'
-    : 'text-gray-700';
-  return (
-    <Td>
-      <span className={cn('font-medium', color)}>{count}</span>
-      <span className="text-gray-400 ml-1 text-[10px]">({pct}%)</span>
-    </Td>
-  );
-}
-
 export function DriverList({ drivers, loading }: DriverListProps) {
   const [query, setQuery] = useState('');
 

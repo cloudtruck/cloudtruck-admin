@@ -37,7 +37,6 @@ export function SideSelect({
   options,
   value,
   onChange,
-  required,
   disabled,
   searchable = true,
   panelTitle,
@@ -59,6 +58,7 @@ export function SideSelect({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset search query each time the panel opens
       setQuery('');
       setTimeout(() => searchRef.current?.focus(), 80);
     }

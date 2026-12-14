@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { driverApi, vehicleApi, supplierApi, bookingApi } from '@/lib/api';
+import { driverApi, supplierApi, bookingApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { Loader2, Truck, User, MapPin } from 'lucide-react';
 import type { Booking } from '@/types';

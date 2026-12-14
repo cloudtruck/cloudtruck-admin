@@ -31,6 +31,7 @@ interface NavItem {
   permission?: string; // permission key required (super-admin holds '*')
   permissions?: string[]; // every permission key required (super-admin holds '*')
   internalOnly?: boolean; // only internal / super-admin may see this entry
+  superAdminOnly?: boolean; // only super-admin may see this entry
   roles?: string[]; // allowed roles (if set)
 }
 
@@ -121,6 +122,8 @@ const navigationItems: NavItem[] = [
       { label: 'Branches', href: '/organization/branches', icon: Building2, permission: 'staff.manage' },
       // agentContact.routes.js: checkRole('internal', 'super-admin').
       { label: 'Agent Contacts', href: '/organization/agent-contacts', icon: Phone, internalOnly: true },
+      // vehicleRate.routes.js: checkRole('super-admin') for list/upsert.
+      { label: 'Vehicle Rates', href: '/organization/vehicle-rates', icon: Truck, superAdminOnly: true },
     ],
   },
 ];
@@ -153,6 +156,7 @@ export function Sidebar() {
     // internalOnly mirrors the backend checkRole('internal', 'super-admin')
     // guard; everything else is a plain permission check (super-admin holds '*').
     if (item.internalOnly) return isSuperAdmin || isInternal;
+    if (item.superAdminOnly) return isSuperAdmin;
     if (item.permissions) return item.permissions.every((p) => hasPermission(p));
     if (item.permission) return hasPermission(item.permission);
     return true;

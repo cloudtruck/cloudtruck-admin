@@ -5,6 +5,10 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Codebase carries ~160 pre-existing `any`s; error level was masking real findings.
+    rules: { '@typescript-eslint/no-explicit-any': 'warn' },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

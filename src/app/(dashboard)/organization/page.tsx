@@ -73,17 +73,6 @@ import SettingsTab from './settings/page';
 type Tab = OrgTab['key'];
 
 
-// ─── Coming Soon ──────────────────────────────────────────────────────────────
-
-function ComingSoon({ label }: { label: string }) {
-  return (
-    <div className="bg-white rounded border p-16 flex flex-col items-center gap-3 text-gray-400">
-      <Inbox className="h-10 w-10 opacity-20" />
-      <p className="text-sm">{label} — coming soon</p>
-    </div>
-  );
-}
-
 // ─── Accounts Tab ────────────────────────────────────────────────────────────
 
 function AccountsTab({
@@ -585,6 +574,7 @@ function MasterTab({
     if (!settings?.updatedAt || syncedAtRef.current === settings.updatedAt) return;
     syncedAtRef.current = settings.updatedAt;
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync server settings into editable local state once per settings.updatedAt; deriving would reset in-flight edits
     setNoPodOwn(settings.podMandatory === false);
     setNoPodAttached(settings.noPodAttached ?? false);
     setNoPodMarket(settings.noPodMarket ?? false);
@@ -1723,9 +1713,7 @@ export default function OrganisationPage() {
     branches,
     loading: branchesLoading,
     refetch: refetchBranches,
-    assignEmployee,
     updateBranch,
-    deleteBranch,
     setBranchManager,
     setTrafficCoordinator,
   } = useBranches(undefined, { enabled: hasPermission('staff.manage') });
@@ -1735,7 +1723,7 @@ export default function OrganisationPage() {
     refetch: refetchEmployees,
     updateEmployee,
   } = useEmployees({ enabled: hasPermission('staff.read') });
-  const { accounts, loading: accountsLoading, setPrimaryAccount, updateAccount } = useAccounts({
+  const { accounts, loading: accountsLoading, setPrimaryAccount } = useAccounts({
     enabled: effectiveTab === 'accounts',
   });
   const {
@@ -1743,7 +1731,6 @@ export default function OrganisationPage() {
     loading: addressesLoading,
     createAddress,
     updateAddress,
-    deleteAddress,
     setPrimaryAddress,
   } = useAddress({ enabled: effectiveTab === 'address' });
   const { createDeleteRequest } = useDeleteRequests({ autoFetch: false });
@@ -1764,7 +1751,6 @@ export default function OrganisationPage() {
     data: lanes,
     loading: lanesLoading,
     refetch: refetchLanes,
-    deleteItem: deleteLane,
   } = useMasterData('lane', { enabled: effectiveTab === 'lane', includeInactive: true });
   const { pagination } = useEmployeeStore();
 

@@ -51,6 +51,20 @@ describe('route-permissions', () => {
     expect(isPathAllowed('/organization/agent-contacts', superAdmin)).toBe(true);
   });
 
+  it('gates /organization/vehicle-rates to super-admin only', () => {
+    expect(aclForPath('/organization/vehicle-rates')).toEqual({ superAdminOnly: true });
+
+    const superAdmin = makeAccess({ isSuperAdmin: true });
+    expect(isPathAllowed('/organization/vehicle-rates', superAdmin)).toBe(true);
+
+    const internal = makeAccess({ isInternal: true });
+    expect(isPathAllowed('/organization/vehicle-rates', internal)).toBe(false);
+
+    // A user holding Organization permissions is not super-admin.
+    const orgPerms = makeAccess({ hasAnyPermission: (keys) => keys.includes('organization.read') });
+    expect(isPathAllowed('/organization/vehicle-rates', orgPerms)).toBe(false);
+  });
+
   it('allows /audit-logs for staff with audit.read and denies without it', () => {
     expect(aclForPath('/audit-logs')).toEqual({ permission: 'audit.read' });
 

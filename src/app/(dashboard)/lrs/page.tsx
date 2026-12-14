@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -14,15 +13,14 @@ import {
   X,
   Inbox,
   RefreshCw,
-  Phone,
   FileText,
   Download,
   Copy,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { bookingApi, staffApi, vehicleApi } from '@/lib/api';
-import { Booking, Staff } from '@/types';
+import { bookingApi, driverApi, vehicleApi } from '@/lib/api';
+import { Booking } from '@/types';
 import { AssignBidderButton } from '@/components/bookings/AssignBidderButton';
 import { AssignConfirmModal, type MatchedVehicle } from '@/components/bookings/AssignConfirmModal';
 import { cn } from '@/lib/utils';
@@ -139,19 +137,6 @@ function fmtDate(ts?: string): string {
   const mon = d.toLocaleString('en', { month: 'short' });
   const yr = String(d.getFullYear()).slice(2);
   return `${day}-${mon}-${yr}`;
-}
-
-function statusColor(status: string): string {
-  const s = status?.toLowerCase() || '';
-  if (s === 'created' || s === 'under-review') return 'bg-yellow-100 text-yellow-800';
-  if (s === 'assigned' || s === 'driver-en-route' || s === 'reached-pickup')
-    return 'bg-blue-100 text-blue-800';
-  if (s === 'loaded' || s === 'in-transit' || s === 'reached-destination' || s === 'unloading')
-    return 'bg-purple-100 text-purple-800';
-  if (s === 'delivered' || s === 'pod-received' || s === 'closed')
-    return 'bg-green-100 text-green-800';
-  if (s === 'cancelled') return 'bg-red-100 text-red-800';
-  return 'bg-gray-100 text-gray-700';
 }
 
 function statusLabel(status: string): string {
@@ -377,8 +362,6 @@ function timeLeftStr(expiryTime?: string): string {
   return `${h}h`;
 }
 
-const EXPIRY_PRESETS = [24, 36, 48];
-
 
 
 // ─── Indent Comment Modal ──────────────────────────────────────────────────────
@@ -536,7 +519,6 @@ function BiddingModal({
 
   // Load available drivers on mount
   useEffect(() => {
-    const { driverApi } = require('@/lib/api');
     driverApi
       .getAvailable({})
       .then((res: any) => setDrivers(res?.data?.data || []))
@@ -558,7 +540,6 @@ function BiddingModal({
       setTruckLocation('');
       return;
     }
-    const { vehicleApi } = require('@/lib/api');
     setLoadingVehicles(true);
     vehicleApi
       .getByDriver(supplierId)
@@ -848,16 +829,14 @@ function MatchedTrucksModal({
 
   useEffect(() => {
     setLoading(true);
-    const { vehicleApi, bookingApi: bApi } = require('@/lib/api');
-
     Promise.all([
       // Own + Market: same params as the row counts (see lib/matched-trucks)
       vehicleApi.getAll(buildMatchedTruckParams(booking)),
       // Full booking for interestedDrivers + statusHistory
-      bApi.getById(booking._id),
+      bookingApi.getById(booking._id),
       // Unloading: trucks at destination whose dropCity matches this indent's pickupCity
       booking.pickup?.city
-        ? bApi.getUnloadingTrucks({ dropCity: booking.pickup.city, limit: 50 })
+        ? bookingApi.getUnloadingTrucks({ dropCity: booking.pickup.city, limit: 50 })
         : Promise.resolve(null),
       // Placeholder to keep Promise.all arity — supplier now derived from booking.supplierEntity
       Promise.resolve(null),
@@ -1324,31 +1303,15 @@ function MatchedTrucksModal({
   );
 }
 
-// ─── BID Tag ──────────────────────────────────────────────────────────────────
-
-function BidTag({ bookingType, onClick }: { bookingType?: string; onClick?: () => void }) {
-  const label =
-    bookingType === 'direct-load' ? 'DL' : bookingType === 'direct-invoice' ? 'DI' : 'BID';
-  return (
-    <button
-      onClick={onClick}
-      className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 hover:bg-blue-700 text-white leading-none transition-colors"
-    >
-      {label}
-    </button>
-  );
-}
-
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = 25;
 
 export default function LRsPage() {
-  const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [unloadingCounts, setUnloadingCounts] = useState<Record<string, number>>({});
-  const [ownCounts, setOwnCounts] = useState<Record<string, number>>({});
-  const [marketCounts, setMarketCounts] = useState<Record<string, number>>({});
+  const [, setUnloadingCounts] = useState<Record<string, number>>({});
+  const [, setOwnCounts] = useState<Record<string, number>>({});
+  const [, setMarketCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -1368,23 +1331,6 @@ export default function LRsPage() {
     vehicle: MatchedVehicle;
   } | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [loadTypeEditId, setLoadTypeEditId] = useState<string | null>(null);
-  const [savingLoadType, setSavingLoadType] = useState<string | null>(null);
-
-  const updateLoadType = async (id: string, value: 'FTL' | 'LTL' | 'PTL') => {
-    setSavingLoadType(id);
-    try {
-      await bookingApi.update(id, { loadType: value });
-      setBookings((prev) => prev.map((b) => (b._id === id ? { ...b, loadType: value } : b)));
-      toast.success('Load type updated');
-    } catch {
-      toast.error('Failed to update load type');
-    } finally {
-      setSavingLoadType(null);
-      setLoadTypeEditId(null);
-    }
-  };
-
   const fetchBookings = useCallback(
     async (opts?: { page?: number; search?: string; status?: string }) => {
       setLoading(true);

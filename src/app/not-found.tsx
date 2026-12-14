@@ -1,9 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Truck, Home, ArrowLeft, AlertCircle } from 'lucide-react';
+import { Truck, Home, ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   const router = useRouter();

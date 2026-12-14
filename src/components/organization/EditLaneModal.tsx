@@ -43,6 +43,7 @@ export function EditLaneModal({ lane, open, locations, truckTypes, onCloseAction
   });
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- seed editable form from the lane being edited when the modal opens
     setFormData({
       shortName: lane.displayName || '',
       sourceKey: (lane.metadata?.sourceKey as string) || '',

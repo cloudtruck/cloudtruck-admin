@@ -33,7 +33,6 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { formatDate } from '@/lib/date-utils';
 
@@ -65,41 +64,6 @@ function profitPct(b: Booking): string {
   return ((pl / b.customerPrice) * 100).toFixed(1) + '%';
 }
 
-// ─── Timestamp multi-row cell (Indent / Confirmed / S-in / I-C / C-Sin / Sin-Sout) ──
-
-function TimestampCell({ b }: { b: Booking }) {
-  // Map booking status history to key timestamps
-  const getStatusTime = (status: string) =>
-    b.statusHistory?.find((h) => h.status === status)?.timestamp;
-
-  const indent = b.createdAt;
-  const confirmed = b.assignedAt || getStatusTime('assigned');
-  const sIn = getStatusTime('loaded') || getStatusTime('reached-pickup');
-  const iC = getStatusTime('in-transit');
-  const cSin = getStatusTime('reached-destination');
-  const sinSout = b.podDetails?.deliveredAt || getStatusTime('delivered');
-
-  const rows = [
-    { label: 'Indent', value: fmtDateTime(indent) },
-    { label: 'Confirmed', value: fmtDateTime(confirmed) },
-    { label: 'S-in', value: fmtDateTime(sIn) },
-    { label: 'I-C', value: fmtDateTime(iC) },
-    { label: 'C-Sin', value: fmtDateTime(cSin) },
-    { label: 'Sin-Sout', value: fmtDateTime(sinSout) },
-  ];
-
-  return (
-    <div className="text-xs space-y-0.5">
-      {rows.map((r) => (
-        <div key={r.label} className="flex items-center gap-1">
-          <span className="text-gray-400 w-16 shrink-0">{r.label}</span>
-          <span className="text-gray-700">{r.value}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ─── LR icon cell ─────────────────────────────────────────────────────────────
 
 function LRCell({ b }: { b: Booking }) {
@@ -123,7 +87,6 @@ function LRCell({ b }: { b: Booking }) {
 
 // ─── Tab config ───────────────────────────────────────────────────────────────
 
-const NON_LOADING_TABS = ['confirmed', 'intransit-o', 'intransit-i', 'unloading'] as const;
 const ALL_NON_SAPPROVAL = [
   'confirmed',
   'loading',

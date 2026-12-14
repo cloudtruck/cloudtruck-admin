@@ -44,7 +44,6 @@ function usePayments(status?: string) {
         setLoading(false);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [status]
   );
 

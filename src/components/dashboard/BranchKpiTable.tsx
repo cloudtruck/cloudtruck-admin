@@ -8,7 +8,6 @@ import { ArrowUpDown, Download, Inbox } from 'lucide-react';
 import { toCsvString, downloadCsv } from '@/lib/exportCsv';
 import { cn } from '@/lib/utils';
 import {
-  BarChart,
   Bar,
   XAxis,
   YAxis,

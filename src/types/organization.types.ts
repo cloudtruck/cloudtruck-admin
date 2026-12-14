@@ -288,3 +288,32 @@ export interface AgentContact {
   isActive: boolean;
   updatedAt?: string;
 }
+
+export interface VehicleRateUser {
+  _id: string;
+  phone: string;
+  email: string;
+}
+
+export interface VehicleRate {
+  truckType: string;
+  displayName: string;
+  description?: string;
+  imageUrl?: string;
+  displayOrder: number;
+  masterDataActive: boolean;
+  ratePerKm: number | null;
+  isActive: boolean;
+  updatedBy: VehicleRateUser | null;
+  updatedAt: string | null;
+}
+
+export interface UpsertVehicleRate {
+  truckType: string;
+  ratePerKm: number;
+  isActive: boolean;
+  createdBy: VehicleRateUser | null;
+  updatedBy: VehicleRateUser | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}

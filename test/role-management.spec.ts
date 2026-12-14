@@ -21,7 +21,7 @@ describe('roleTemplateApi', () => {
     const mock = { data: { data: { ...payload, _id: '1' } } };
     vi.spyOn(api, 'post').mockResolvedValueOnce(mock as any);
 
-    const res = await roleTemplateApi.create(payload);
+    await roleTemplateApi.create(payload);
     expect(api.post).toHaveBeenCalledWith('/role-templates', payload);
   });
 });
