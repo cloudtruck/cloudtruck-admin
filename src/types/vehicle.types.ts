@@ -71,8 +71,36 @@ export interface Vehicle {
   status: 'active' | 'inactive' | 'under-maintenance' | 'retired';
   availability: 'available' | 'on-trip' | 'maintenance' | 'offline';
   verificationStatus: 'pending' | 'verified' | 'rejected' | 'expired';
+  /** billerId: DH BOSS code of the bank that issued the tag */
+  fastag?: { tagId?: string; provider?: string; billerId?: string };
+  /** Raw DH BOSS RC + FASTag lookup payload, stored verbatim by the backend */
+  externalVerification?: {
+    source?: string;
+    fetchedAt?: string;
+    rc?: Record<string, unknown> | null;
+    fastag?: Record<string, unknown> | null;
+    errors?: { rc?: string; fastag?: string };
+  };
   createdAt: string;
   updatedAt: string;
+}
+
+/** Result of one paid lookup inside POST /vehicles/:id/verify-external */
+export interface VehicleLookupResult {
+  ok: boolean;
+  cached?: boolean;
+  skipped?: boolean;
+  source?: string;
+  fetchedAt?: string;
+  data?: Record<string, unknown>;
+  error?: string;
+}
+
+export interface VehicleVerifyExternalResponse {
+  vehicle: Vehicle;
+  cached: boolean;
+  rc: VehicleLookupResult;
+  fastag: VehicleLookupResult;
 }
 
 export interface VehicleFilters {

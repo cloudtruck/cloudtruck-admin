@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { VehicleStatusBadge } from '@/components/vehicles/VehicleStatusBadge';
 import { VehicleDocuments } from '@/components/vehicles/VehicleDocuments';
 import { VehicleActions } from '@/components/vehicles/VehicleActions';
+import { VehicleVerificationCard } from '@/components/vehicles/VehicleVerificationCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { vehicleApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
@@ -296,6 +297,7 @@ export default function VehicleDetailPage({ params }: VehicleDetailPageProps) {
         </div>
 
         <div className="space-y-6">
+          <VehicleVerificationCard vehicle={vehicle} onChanged={fetchVehicle} />
           <VehicleDocuments vehicle={vehicle} />
         </div>
       </div>

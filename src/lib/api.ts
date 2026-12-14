@@ -9,6 +9,7 @@ import type {
   DriverFilters,
   Vehicle,
   VehicleFilters,
+  VehicleVerifyExternalResponse,
   Payment,
   PaymentFilters,
   Customer,
@@ -295,6 +296,14 @@ export const vehicleApi = {
 
   reject: (id: string, data: { reason: string }) =>
     api.post<ApiResponse<Vehicle>>(`/vehicles/${id}/reject`, data),
+
+  // Paid per-hit lookup; the backend caches the result for 24h unless force is
+  // true or billerId (the FASTag issuing bank) changes
+  verifyExternal: (id: string, force = false, billerId?: string) =>
+    api.post<ApiResponse<VehicleVerifyExternalResponse>>(
+      `/vehicles/${id}/verify-external`,
+      { force, ...(billerId ? { billerId } : {}) },
+    ),
 
   delete: (id: string) => api.delete<ApiResponse<null>>(`/vehicles/${id}`),
 
