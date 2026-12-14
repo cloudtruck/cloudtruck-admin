@@ -27,6 +27,7 @@ const makeRate = (overrides: Record<string, unknown> = {}) => ({
   displayOrder: 1,
   masterDataActive: true,
   ratePerKm: null,
+  minimumFare: null,
   isActive: true,
   updatedBy: null,
   updatedAt: null,
@@ -64,10 +65,10 @@ describe('useVehicleRates', () => {
 
     let ok: boolean | undefined;
     await act(async () => {
-      ok = await result.current.saveRate('tata-ace', { ratePerKm: 29 });
+      ok = await result.current.saveRate('tata-ace', { ratePerKm: 14, minimumFare: 5000 });
     });
 
-    expect(vehicleRateApi.upsert).toHaveBeenCalledWith('tata-ace', { ratePerKm: 29 });
+    expect(vehicleRateApi.upsert).toHaveBeenCalledWith('tata-ace', { ratePerKm: 14, minimumFare: 5000 });
     expect(ok).toBe(true);
     expect(toast.success).toHaveBeenCalledWith('Vehicle rate saved');
   });

@@ -774,7 +774,7 @@ export const marketRateApi = {
 // Vehicle Rate APIs
 export const vehicleRateApi = {
   list: () => api.get<ApiResponse<VehicleRate[]>>('/vehicle-rates'),
-  upsert: (truckType: string, data: { ratePerKm: number; isActive?: boolean }) =>
+  upsert: (truckType: string, data: { ratePerKm: number; minimumFare?: number; isActive?: boolean }) =>
     api.put<ApiResponse<UpsertVehicleRate>>(`/vehicle-rates/${encodeURIComponent(truckType)}`, data),
 };
 

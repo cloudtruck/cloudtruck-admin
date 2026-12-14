@@ -303,6 +303,8 @@ export interface VehicleRate {
   displayOrder: number;
   masterDataActive: boolean;
   ratePerKm: number | null;
+  /** ₹ floor: a trip is billed at distance x rate, but never less than this. */
+  minimumFare: number | null;
   isActive: boolean;
   updatedBy: VehicleRateUser | null;
   updatedAt: string | null;
@@ -311,6 +313,7 @@ export interface VehicleRate {
 export interface UpsertVehicleRate {
   truckType: string;
   ratePerKm: number;
+  minimumFare: number;
   isActive: boolean;
   createdBy: VehicleRateUser | null;
   updatedBy: VehicleRateUser | null;

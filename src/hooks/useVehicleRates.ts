@@ -41,7 +41,10 @@ export function useVehicleRates() {
     }
   };
 
-  const saveRate = (truckType: string, data: { ratePerKm: number; isActive?: boolean }) =>
+  const saveRate = (
+    truckType: string,
+    data: { ratePerKm: number; minimumFare?: number; isActive?: boolean }
+  ) =>
     run(
       () => vehicleRateApi.upsert(truckType, data),
       'Vehicle rate saved',
