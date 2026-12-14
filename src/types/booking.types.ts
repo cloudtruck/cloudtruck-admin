@@ -1,3 +1,14 @@
+export interface BookingDocumentRef {
+  _id: string;
+  url: string;
+  format?: string | null;
+  resourceType?: string | null;
+  type?: string | null;
+  uploadedAt?: string | null;
+  fileType?: string | null;
+  originalName?: string | null;
+}
+
 export interface Booking {
   _id: string;
   bookingId: string;
@@ -91,8 +102,11 @@ export interface Booking {
     notes?: string;
   }>;
   images?: string[];
-  loadingDocuments?: Array<{ _id: string; url: string; fileType?: string }>;
-  otherDocuments?: Array<{ _id: string; url: string; fileType?: string }>;
+  loadingDocuments?: BookingDocumentRef[];
+  otherDocuments?: BookingDocumentRef[];
+  podDocuments?: BookingDocumentRef[];
+  lrCopyDocuments?: BookingDocumentRef[];
+  weightSlipDocuments?: BookingDocumentRef[];
   lastKnownLocation?: {
     type: 'Point';
     coordinates: [number, number];
@@ -137,7 +151,7 @@ export interface Booking {
     remarks?: string;
     uploadedAt?: string;
     uploadedBy?: string | { _id: string; name: string };
-    documents?: Array<{ _id: string; url: string; fileType?: string; originalName?: string }>;
+    documents?: BookingDocumentRef[];
   } | null;
   boeNumber?: string;
   jobNo?: string;

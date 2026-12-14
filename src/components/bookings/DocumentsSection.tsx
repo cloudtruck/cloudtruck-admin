@@ -1,21 +1,106 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { logger } from '@/lib/logger';
-import { Booking } from '@/types';
-import { FileText, Download, Image as ImageIcon } from 'lucide-react';
+import { Booking, BookingDocumentRef } from '@/types';
+import { FileText, Download, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
+import { getBookingLRDocuments } from './LRDetails';
+import { formatDate } from '@/lib/date-utils';
 
 interface DocumentsSectionProps {
   booking: Booking;
 }
 
+function isImageDoc(doc: BookingDocumentRef): boolean {
+  const fmt = (doc.format || doc.fileType || '').toLowerCase();
+  if (fmt && ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic'].includes(fmt)) {
+    return true;
+  }
+  return doc.resourceType === 'image' && fmt !== 'pdf';
+}
+
+function DocumentList({
+  docs,
+  labelPrefix,
+  onDownload,
+}: {
+  docs: BookingDocumentRef[];
+  labelPrefix: string;
+  onDownload: (url: string, filename?: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      {docs.map((doc, index) => {
+        const displayName =
+          doc.originalName ||
+          `${labelPrefix} ${index + 1}${doc.format ? `.${doc.format}` : ''}`;
+        return (
+          <div
+            key={doc._id || doc.url}
+            className="flex items-center justify-between p-3 border rounded-lg gap-3"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              {isImageDoc(doc) ? (
+                <a
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="relative h-12 w-12 shrink-0 rounded border overflow-hidden block"
+                >
+                  <Image src={doc.url} alt={displayName} fill className="object-cover" />
+                </a>
+              ) : (
+                <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
+              )}
+              <div className="min-w-0">
+                <p className="font-medium text-sm truncate">{displayName}</p>
+                {doc.uploadedAt && (
+                  <p className="text-xs text-muted-foreground">
+                    Uploaded {formatDate(doc.uploadedAt)}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button size="sm" variant="ghost" asChild>
+                <a href={doc.url} target="_blank" rel="noopener noreferrer" aria-label={`View ${displayName}`}>
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onDownload(doc.url, displayName)}
+              >
+                <Download className="h-4 w-4 mr-1" />
+                Download
+              </Button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function DocumentsSection({ booking }: DocumentsSectionProps) {
   const handleDownload = (url: string, filename?: string) => {
-    // TODO: Implement download logic
-    logger.debug('Download:', url, filename);
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    if (filename) link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
+
+  const lrDocs = getBookingLRDocuments(booking);
+  const podDocs = booking.podDocuments ?? [];
+  const loadingDocs = booking.loadingDocuments ?? [];
+  const weightSlipDocs = booking.weightSlipDocuments ?? [];
+  const otherDocs = booking.otherDocuments ?? [];
 
   return (
     <Card>
@@ -43,7 +128,11 @@ export function DocumentsSection({ booking }: DocumentsSectionProps) {
                     className="object-cover"
                   />
                   <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <Button size="sm" variant="secondary" onClick={() => handleDownload(image)}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleDownload(image, `cargo-${booking.bookingId}-${index + 1}`)}
+                    >
                       <Download className="h-4 w-4 mr-1" />
                       Download
                     </Button>
@@ -59,68 +148,85 @@ export function DocumentsSection({ booking }: DocumentsSectionProps) {
           </div>
         )}
 
-        {/* POD Documents */}
+        {/* LR Documents */}
         <div className="pt-4 border-t">
-          <p className="text-sm font-medium mb-3">Proof of Delivery (POD)</p>
-          {booking.status === 'delivered' || booking.status === 'pod-received' ? (
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">POD_{booking.bookingId}.pdf</p>
-                  <p className="text-xs text-muted-foreground">Uploaded 2 days ago</p>
-                </div>
-              </div>
-              <Button size="sm" variant="outline" onClick={() => handleDownload('pod-url')}>
-                <Download className="h-4 w-4 mr-1" />
-                Download
-              </Button>
-            </div>
+          <p className="text-sm font-medium mb-3">
+            Lorry Receipt (LR) {lrDocs.length > 0 ? `(${lrDocs.length})` : ''}
+          </p>
+          {lrDocs.length > 0 ? (
+            <DocumentList docs={lrDocs} labelPrefix="LR Document" onDownload={handleDownload} />
           ) : (
             <div className="text-center py-6 border-2 border-dashed rounded-lg">
-              <p className="text-sm text-muted-foreground">POD will be available after delivery</p>
+              <p className="text-sm text-muted-foreground">No LR documents uploaded yet</p>
+            </div>
+          )}
+        </div>
+
+        {/* POD Documents */}
+        <div className="pt-4 border-t">
+          <p className="text-sm font-medium mb-3">
+            Proof of Delivery (POD) {podDocs.length > 0 ? `(${podDocs.length})` : ''}
+          </p>
+          {podDocs.length > 0 ? (
+            <DocumentList docs={podDocs} labelPrefix="POD" onDownload={handleDownload} />
+          ) : (
+            <div className="text-center py-6 border-2 border-dashed rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                {booking.status === 'delivered' || booking.status === 'pod-received'
+                  ? 'No POD documents uploaded'
+                  : 'POD will be available after delivery'}
+              </p>
             </div>
           )}
         </div>
 
         {/* Loading Images */}
         <div className="pt-4 border-t">
-          <p className="text-sm font-medium mb-3">Loading Images</p>
-          {booking.status === 'loaded' ||
-          booking.status === 'in-transit' ||
-          booking.status === 'reached-destination' ||
-          booking.status === 'delivered' ||
-          booking.status === 'pod-received' ? (
-            <div className="grid grid-cols-2 gap-4">
-              {[1, 2].map((index) => (
-                <div
-                  key={index}
-                  className="relative aspect-video rounded-lg border overflow-hidden group"
-                >
-                  <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                    <ImageIcon className="h-8 w-8 text-muted-foreground" />
-                  </div>
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleDownload('loading-url')}
-                    >
-                      <Download className="h-4 w-4 mr-1" />
-                      Download
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+          <p className="text-sm font-medium mb-3">
+            Loading Images {loadingDocs.length > 0 ? `(${loadingDocs.length})` : ''}
+          </p>
+          {loadingDocs.length > 0 ? (
+            <DocumentList
+              docs={loadingDocs}
+              labelPrefix="Loading Image"
+              onDownload={handleDownload}
+            />
           ) : (
             <div className="text-center py-6 border-2 border-dashed rounded-lg">
               <p className="text-sm text-muted-foreground">
-                Loading images will be available after loading
+                {['loaded', 'in-transit', 'reached-destination', 'delivered', 'pod-received'].includes(
+                  booking.status
+                )
+                  ? 'No loading images uploaded'
+                  : 'Loading images will be available after loading'}
               </p>
             </div>
           )}
         </div>
+
+        {/* Weight Slip Documents */}
+        {weightSlipDocs.length > 0 && (
+          <div className="pt-4 border-t">
+            <p className="text-sm font-medium mb-3">Weight Slips ({weightSlipDocs.length})</p>
+            <DocumentList
+              docs={weightSlipDocs}
+              labelPrefix="Weight Slip"
+              onDownload={handleDownload}
+            />
+          </div>
+        )}
+
+        {/* Other Documents */}
+        {otherDocs.length > 0 && (
+          <div className="pt-4 border-t">
+            <p className="text-sm font-medium mb-3">Other Documents ({otherDocs.length})</p>
+            <DocumentList
+              docs={otherDocs}
+              labelPrefix="Document"
+              onDownload={handleDownload}
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

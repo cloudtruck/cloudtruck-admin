@@ -1,12 +1,27 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Booking } from '@/types';
+import { Booking, BookingDocumentRef } from '@/types';
 import { FileText, ExternalLink } from 'lucide-react';
 import { formatDate } from '@/lib/date-utils';
 
 interface LRDetailsProps {
   booking: Booking;
+}
+
+/** Combine LR documents from `lrDetails.documents` and `lrCopyDocuments`, deduplicated by id/url. */
+export function getBookingLRDocuments(booking: Booking): BookingDocumentRef[] {
+  const combined = [
+    ...(booking.lrDetails?.documents ?? []),
+    ...(booking.lrCopyDocuments ?? []),
+  ];
+  const seen = new Set<string>();
+  return combined.filter((doc) => {
+    const key = doc._id || doc.url;
+    if (!doc.url || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
@@ -21,7 +36,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 export function LRDetails({ booking }: LRDetailsProps) {
   const lrNum = booking.lrDetails?.lrNumber || booking.lrNumber;
   const lrDate = booking.lrDetails?.lrDate;
-  const docs = booking.lrDetails?.documents ?? [];
+  const docs = getBookingLRDocuments(booking);
 
   // Only render if any LR-related data exists
   const hasAnyData =
@@ -70,7 +85,10 @@ export function LRDetails({ booking }: LRDetailsProps) {
                 >
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{doc.originalName || `LR Document`}</span>
+                    <span className="text-sm">
+                      {doc.originalName ||
+                        (doc.format ? `LR Document.${doc.format}` : 'LR Document')}
+                    </span>
                   </div>
                   <ExternalLink className="h-4 w-4 text-muted-foreground" />
                 </a>
