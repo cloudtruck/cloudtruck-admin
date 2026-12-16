@@ -118,7 +118,10 @@ export default function BookingDetailPage() {
             <p className="text-muted-foreground">View and manage booking details</p>
           </div>
         </div>
-        <StatusBadge status={booking.status} type="booking" />
+        <div className="flex flex-col items-end gap-1">
+          <StatusBadge status={booking.status} type="booking" />
+          {!booking.customerPrice && <StatusBadge status="awaiting-quote" type="booking" />}
+        </div>
       </div>
 
       {/* Action Buttons */}
