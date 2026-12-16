@@ -23,6 +23,7 @@ const COLORS = {
   loaded: '#06b6d4',
   'in-transit': '#6366f1',
   'reached-destination': '#10b981',
+  unloading: '#f59e0b',
   delivered: '#22c55e',
   'pod-received': '#059669',
   closed: '#64748b',

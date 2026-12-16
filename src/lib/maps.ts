@@ -47,6 +47,7 @@ export function getTruckIcon(status: string, heading: number = 0): google.maps.S
       break;
     case 'reached-pickup':
     case 'reached-destination':
+    case 'unloading':
       color = '#f59e0b'; // amber
       break;
     case 'loaded':
