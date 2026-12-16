@@ -194,7 +194,7 @@ export function DocumentsSection({ booking }: DocumentsSectionProps) {
           ) : (
             <div className="text-center py-6 border-2 border-dashed rounded-lg">
               <p className="text-sm text-muted-foreground">
-                {['loaded', 'in-transit', 'reached-destination', 'delivered', 'pod-received'].includes(
+                {['loaded', 'in-transit', 'reached-destination', 'unloading', 'delivered', 'pod-received'].includes(
                   booking.status
                 )
                   ? 'No loading images uploaded'

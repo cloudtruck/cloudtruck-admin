@@ -61,6 +61,7 @@ export function LiveTripFilters({
                 <SelectItem value="loaded">Loaded</SelectItem>
                 <SelectItem value="in-transit">In Transit</SelectItem>
                 <SelectItem value="reached-destination">At Destination</SelectItem>
+                <SelectItem value="unloading">Unloading</SelectItem>
               </SelectContent>
             </Select>
 
