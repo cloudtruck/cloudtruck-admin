@@ -21,7 +21,6 @@ import { AddNoteModal } from '@/components/bookings/AddNoteModal';
 import { CancelBookingModal } from '@/components/bookings/CancelBookingModal';
 import { SendQuoteModal } from '@/components/bookings/SendQuoteModal';
 import { QuoteButton } from '@/components/bookings/QuoteButton';
-import { usePermissions } from '@/contexts/PermissionsContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { bookingApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
