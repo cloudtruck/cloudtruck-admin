@@ -19,6 +19,8 @@ import { AssignDriverModal } from '@/components/bookings/AssignDriverModal';
 import { UpdateStatusModal } from '@/components/bookings/UpdateStatusModal';
 import { AddNoteModal } from '@/components/bookings/AddNoteModal';
 import { CancelBookingModal } from '@/components/bookings/CancelBookingModal';
+import { SendQuoteModal } from '@/components/bookings/SendQuoteModal';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { bookingApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
@@ -40,6 +42,8 @@ export default function BookingDetailPage() {
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [noteModalOpen, setNoteModalOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const { hasPermission, isSuperAdmin } = usePermissions();
 
   const fetchBookingDetails = useCallback(async () => {
     setLoading(true);
@@ -145,6 +149,11 @@ export default function BookingDetailPage() {
               </Button>
             )}
           </>
+        )}
+        {(!booking.customerPrice || booking.quote) && ['created', 'under-review'].includes(booking.status) && (isSuperAdmin || hasPermission('booking.update')) && (
+          <Button variant="outline" onClick={() => setQuoteModalOpen(true)}>
+            {booking.quote ? 'Revise quote' : 'Send quote'}
+          </Button>
         )}
         <Button variant="outline" onClick={handleAddNote}>
           <FileText className="h-4 w-4 mr-2" />
@@ -324,6 +333,12 @@ export default function BookingDetailPage() {
       <CancelBookingModal
         isOpen={cancelModalOpen}
         onClose={() => setCancelModalOpen(false)}
+        booking={booking}
+        onSuccess={fetchBookingDetails}
+      />
+      <SendQuoteModal
+        isOpen={quoteModalOpen}
+        onClose={() => setQuoteModalOpen(false)}
         booking={booking}
         onSuccess={fetchBookingDetails}
       />

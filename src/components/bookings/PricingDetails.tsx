@@ -55,6 +55,7 @@ export function PricingDetails({ booking }: PricingDetailsProps) {
               <span className="text-orange-600 font-semibold">{fmt(booking.supplierPrice)}</span>
             } />
             <Row label="Expected Amount" value={fmt(booking.expectedAmount)} />
+            {booking.quote && <Row label="Quote sent" value={`Quoted by ${typeof booking.quote.quotedBy === 'object' ? booking.quote.quotedBy.name || booking.quote.quotedBy.email || 'Staff' : booking.quote.quotedBy || 'Staff'} on ${booking.quote.quotedAt ? formatDate(booking.quote.quotedAt, 'dd MMM yyyy, hh:mm a') : '—'}`} />}
             <Row label="Rate Per Ton" value={booking.ratePerTon ? 'Yes' : 'No'} />
             {pl != null && (
               <Row label="Profit / Loss" value={

@@ -131,6 +131,11 @@ export interface Booking {
   // Pricing
   supplierPrice?: number;
   customerPrice?: number;
+  quote?: {
+    quotedAt?: string;
+    quotedBy?: string | { _id: string; name?: string; email?: string };
+    note?: string;
+  };
   weightUnit?: 'kg' | 'tons' | 'quintal';
   ratePerTon?: boolean;
   // Indent lifecycle
@@ -276,6 +281,7 @@ export interface BookingFilters {
   customerId?: string;
   driverId?: string;
   bookingType?: 'indent' | 'direct-load' | 'direct-invoice' | 'direct-lr';
+  awaitingQuote?: boolean;
 }
 
 export interface ChangeMetric {

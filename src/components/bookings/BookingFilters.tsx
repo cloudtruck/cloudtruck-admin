@@ -23,6 +23,7 @@ import { Calendar as CalendarIcon, X } from 'lucide-react';
 import { BookingFilters as BookingFiltersType } from '@/types';
 import { BOOKING_STATUSES, PAYMENT_STATUSES } from '@/lib/constants';
 import { useMasterData } from '@/hooks/useMasterData';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface BookingFiltersProps {
   filters: BookingFiltersType;
@@ -77,12 +78,13 @@ export function BookingFilters({ filters, onFiltersChange, onClearFilters }: Boo
     filters.search ||
     filters.dateFrom ||
     filters.dateTo;
+  const hasAnyActiveFilters = hasActiveFilters || filters.awaitingQuote;
 
   return (
     <div className="space-y-4 p-4 border rounded-lg bg-card">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Filters</h3>
-        {hasActiveFilters && (
+        {hasAnyActiveFilters && (
           <Button variant="ghost" size="sm" onClick={handleClearFilters}>
             <X className="h-4 w-4 mr-1" />
             Clear All
@@ -91,6 +93,10 @@ export function BookingFilters({ filters, onFiltersChange, onClearFilters }: Boo
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="flex items-center gap-2">
+          <Checkbox id="awaiting-quote" checked={filters.awaitingQuote || false} onCheckedChange={(checked) => onFiltersChange({ ...filters, awaitingQuote: checked ? true : undefined })} />
+          <Label htmlFor="awaiting-quote">Awaiting quote</Label>
+        </div>
         {/* Search */}
         <div className="space-y-2">
           <Label>Search</Label>
