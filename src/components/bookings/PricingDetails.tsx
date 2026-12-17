@@ -45,7 +45,11 @@ export function PricingDetails({ booking }: PricingDetailsProps) {
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Pricing</p>
             <Row label="Customer Price" value={
-              <span className="text-green-600 font-semibold">{fmt(booking.customerPrice)}</span>
+              booking.customerPrice ? (
+                <span className="text-green-600 font-semibold">{fmt(booking.customerPrice)}</span>
+              ) : (
+                <span className="text-amber-700 font-semibold">Awaiting quote</span>
+              )
             } />
             <Row label="Supplier Price" value={
               <span className="text-orange-600 font-semibold">{fmt(booking.supplierPrice)}</span>

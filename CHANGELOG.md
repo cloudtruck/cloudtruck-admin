@@ -1,5 +1,15 @@
 # Changelog
 
+### 2026-12-16 — "Awaiting quote" shown for bookings with no customer price
+
+#### Added
+- `src/components/common/StatusBadge.tsx`: `awaiting-quote` badge (amber).
+- `src/components/bookings/BookingCard.tsx` and `src/app/(dashboard)/bookings/[id]/page.tsx`: an AWAITING QUOTE badge under the status badge when `customerPrice` is 0/missing (no-fare "Get quote" bookings).
+- `src/components/bookings/AwaitingQuote.test.tsx`: tests for the badge and pricing row.
+
+#### Changed
+- `src/components/bookings/PricingDetails.tsx`: Customer Price shows "Awaiting quote" instead of "₹0" when no price is set. Staff set the price via Edit Booking (existing Customer Price field, `PATCH /bookings/:id`); no backend change needed.
+
 ### 2026-12-16 — Unloading status shown across admin views
 
 #### Fixed

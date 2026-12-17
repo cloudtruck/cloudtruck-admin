@@ -35,7 +35,10 @@ export function BookingCard({ booking, onAssignDriver }: BookingCardProps) {
               <p className="text-sm font-medium text-muted-foreground">Booking ID</p>
               <p className="text-lg font-bold">{booking.bookingId}</p>
             </div>
-            <StatusBadge status={booking.status} type="booking" />
+            <div className="flex flex-col items-end gap-1">
+              <StatusBadge status={booking.status} type="booking" />
+              {!booking.customerPrice && <StatusBadge status="awaiting-quote" type="booking" />}
+            </div>
           </div>
 
           {/* Customer Info */}
