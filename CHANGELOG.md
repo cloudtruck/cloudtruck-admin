@@ -1,5 +1,12 @@
 # Changelog
 
+### 2026-12-17 — CRM quote sending and queue
+
+#### Added
+- `src/components/bookings/SendQuoteModal.tsx`, `src/app/(dashboard)/bookings/[id]/page.tsx`, `src/components/bookings/PricingDetails.tsx`: send or revise a quote from booking details, show quote author/time, and refresh booking details on success. The action is permission-gated.
+- `src/lib/api.ts`, `src/types/booking.types.ts`, `src/components/bookings/BookingFilters.tsx`: expose the quote request and awaiting-quote list filter (the existing bookings hook already forwards filter values).
+- `src/components/bookings/AwaitingQuote.test.tsx`: modal validation/submission, quote metadata, and filter toggle coverage.
+
 ### 2026-12-16 — "Awaiting quote" shown for bookings with no customer price
 
 #### Added

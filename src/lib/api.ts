@@ -94,6 +94,9 @@ export const bookingApi = {
   update: (id: string, data: Partial<Booking>) =>
     api.patch<ApiResponse<Booking>>(`/bookings/${id}`, data),
 
+  sendQuote: (id: string, data: { price: number; note?: string }) =>
+    api.patch<ApiResponse<Booking>>(`/bookings/${id}/quote`, data),
+
   getStats: () => api.get<ApiResponse<BookingStats>>('/bookings/stats'),
 
   // Dashboard
