@@ -1,5 +1,12 @@
 # Changelog
 
+### 2026-12-17 — Booking detail: "Awaiting quote" in Payment Information, testable quote button
+
+#### Changed
+- `src/components/bookings/PaymentInfo.tsx`: customer price shows "Awaiting quote" instead of ₹0 for an unpriced booking.
+- `src/components/bookings/QuoteButton.tsx` (new), `src/app/(dashboard)/bookings/[id]/page.tsx`: the Send/Revise quote button and its visibility rules (unpriced or quoted, created/under-review, `booking.update` or super-admin) moved out of the page into a component. `PermissionGuard` is a route-level guard, so inline `hasPermission` stays.
+- `src/components/bookings/AwaitingQuote.test.tsx`: covers PaymentInfo and QuoteButton visibility.
+
 ### 2026-12-17 — CRM quote sending and queue
 
 #### Added
