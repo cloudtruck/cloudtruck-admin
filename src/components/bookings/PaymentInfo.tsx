@@ -66,7 +66,7 @@ export function PaymentInfo({ booking }: PaymentInfoProps) {
 
           <Row
             label="Price"
-            customer={<span className="text-green-600">{fmt(booking.customerPrice)}</span>}
+            customer={booking.customerPrice ? <span className="text-green-600">{fmt(booking.customerPrice)}</span> : <span className="text-amber-700">Awaiting quote</span>}
             supplier={<span className="text-orange-600">{fmt(booking.supplierPrice)}</span>}
           />
           <Row

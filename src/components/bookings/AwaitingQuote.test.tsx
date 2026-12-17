@@ -6,9 +6,16 @@ import { BookingCard } from './BookingCard';
 import { SendQuoteModal } from './SendQuoteModal';
 import { bookingApi } from '@/lib/api';
 import { BookingFilters } from './BookingFilters';
+import { PaymentInfo } from './PaymentInfo';
+import { QuoteButton } from './QuoteButton';
+import { usePermissions } from '@/contexts/PermissionsContext';
 
 vi.mock('@/lib/api', () => ({ bookingApi: { sendQuote: vi.fn() } }));
 vi.mock('@/hooks/useMasterData', () => ({ useMasterData: () => ({ data: [], loading: false }) }));
+
+vi.mock('@/contexts/PermissionsContext', () => ({ usePermissions: vi.fn() }));
+const asUser = (perms: string[], isSuperAdmin = false) =>
+  vi.mocked(usePermissions).mockReturnValue({ hasPermission: (k: string) => perms.includes(k), isSuperAdmin } as never);
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -79,5 +86,50 @@ describe('awaiting quote display', () => {
     render(<BookingFilters filters={{}} onFiltersChange={onFiltersChange} onClearFilters={vi.fn()} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Awaiting quote' }));
     expect(onFiltersChange).toHaveBeenCalledWith({ awaitingQuote: true });
+  });
+
+  it('PaymentInfo shows "Awaiting quote" instead of ₹0 for an unpriced booking', () => {
+    render(<PaymentInfo booking={makeBooking({ customerPrice: 0 })} />);
+    expect(screen.getByText('Awaiting quote')).toBeTruthy();
+    expect(screen.queryByText('₹0')).toBeNull();
+  });
+
+  it('PaymentInfo shows the price once set', () => {
+    render(<PaymentInfo booking={makeBooking({ customerPrice: 45000 })} />);
+    expect(screen.queryByText('Awaiting quote')).toBeNull();
+    expect(screen.getByText('₹45,000')).toBeTruthy();
+  });
+
+  describe('QuoteButton', () => {
+    const quoted = { quote: { quotedBy: { name: 'A' }, quotedAt: '2026-12-16T10:00:00.000Z' } } as Partial<Booking>;
+    it('shows "Send quote" for an unpriced booking with booking.update', () => {
+      asUser(['booking.update']);
+      render(<QuoteButton booking={makeBooking()} onClick={vi.fn()} />);
+      expect(screen.getByRole('button', { name: 'Send quote' })).toBeTruthy();
+    });
+    it('shows "Revise quote" once quoted', () => {
+      asUser(['booking.update']);
+      render(<QuoteButton booking={makeBooking({ customerPrice: 45000, ...quoted })} onClick={vi.fn()} />);
+      expect(screen.getByRole('button', { name: 'Revise quote' })).toBeTruthy();
+    });
+    it('is hidden for a priced, never-quoted booking', () => {
+      asUser(['booking.update']);
+      render(<QuoteButton booking={makeBooking({ customerPrice: 45000 })} onClick={vi.fn()} />);
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+    it('is hidden once the booking has moved past review', () => {
+      asUser(['booking.update']);
+      render(<QuoteButton booking={makeBooking({ status: 'confirmed' } as Partial<Booking>)} onClick={vi.fn()} />);
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+    it('is hidden without booking.update, shown for super-admin', () => {
+      asUser([]);
+      const { unmount } = render(<QuoteButton booking={makeBooking()} onClick={vi.fn()} />);
+      expect(screen.queryByRole('button')).toBeNull();
+      unmount();
+      asUser([], true);
+      render(<QuoteButton booking={makeBooking()} onClick={vi.fn()} />);
+      expect(screen.getByRole('button', { name: 'Send quote' })).toBeTruthy();
+    });
   });
 });
