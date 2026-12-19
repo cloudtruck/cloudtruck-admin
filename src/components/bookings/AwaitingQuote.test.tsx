@@ -55,6 +55,30 @@ describe('awaiting quote display', () => {
     expect(screen.getByText(/Quoted by A Staff on/)).toBeTruthy();
   });
 
+  it('PricingDetails shows the customer response to the quote', () => {
+    const quote = { quotedBy: { name: 'A Staff' }, quotedAt: '2026-12-16T10:00:00.000Z' };
+    const { unmount } = render(<PricingDetails booking={makeBooking({ customerPrice: 45000, quote } as Partial<Booking>)} />);
+    expect(screen.getByText('Awaiting customer')).toBeTruthy();
+    unmount();
+    render(<PricingDetails booking={makeBooking({ customerPrice: 45000, quote: { ...quote, acceptedAt: '2026-12-17T09:30:00.000Z' } } as Partial<Booking>)} />);
+    expect(screen.getByText(/^Accepted on 17 Dec 2026/)).toBeTruthy();
+  });
+
+  it('BookingCard shows QUOTE ACCEPTED only when the customer accepted', () => {
+    const { unmount } = render(<BookingCard booking={makeBooking({ customerPrice: 45000, quoteStatus: 'accepted' })} />);
+    expect(screen.getByText('QUOTE ACCEPTED')).toBeTruthy();
+    unmount();
+    render(<BookingCard booking={makeBooking({ customerPrice: 45000, quoteStatus: 'quoted' })} />);
+    expect(screen.queryByText('QUOTE ACCEPTED')).toBeNull();
+  });
+
+  it('BookingFilters sets quoteAccepted when toggled on', () => {
+    const onFiltersChange = vi.fn();
+    render(<BookingFilters filters={{}} onFiltersChange={onFiltersChange} onClearFilters={vi.fn()} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Customer accepted' }));
+    expect(onFiltersChange).toHaveBeenCalledWith({ quoteAccepted: true });
+  });
+
   it('requires a positive price and sends the entered quote', async () => {
     vi.mocked(bookingApi.sendQuote).mockResolvedValue({} as never);
     render(<SendQuoteModal isOpen onClose={vi.fn()} booking={makeBooking()} onSuccess={vi.fn()} />);

@@ -10,6 +10,7 @@ const statusConfig = {
   booking: {
     created: { variant: 'secondary', className: 'bg-blue-100 text-blue-800 border-blue-200' },
     // Not a booking status: shown alongside one when no customer price is set ("Get quote" bookings).
+    'quote-accepted': { variant: 'secondary', className: 'bg-green-100 text-green-800 border-green-200' },
     'awaiting-quote': { variant: 'secondary', className: 'bg-amber-100 text-amber-800 border-amber-200' },
     'under-review': {
       variant: 'secondary',

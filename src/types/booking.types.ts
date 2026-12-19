@@ -135,7 +135,10 @@ export interface Booking {
     quotedAt?: string;
     quotedBy?: string | { _id: string; name?: string; email?: string };
     note?: string;
+    acceptedAt?: string;
   };
+  // Customer-safe summary of `quote`, present on every booking response.
+  quoteStatus?: 'quoted' | 'accepted' | null;
   weightUnit?: 'kg' | 'tons' | 'quintal';
   ratePerTon?: boolean;
   // Indent lifecycle
@@ -282,6 +285,7 @@ export interface BookingFilters {
   driverId?: string;
   bookingType?: 'indent' | 'direct-load' | 'direct-invoice' | 'direct-lr';
   awaitingQuote?: boolean;
+  quoteAccepted?: boolean;
 }
 
 export interface ChangeMetric {

@@ -1,5 +1,13 @@
 # Changelog
 
+### 2026-12-19 — Customer quote acceptance in the CRM
+
+#### Added
+- `src/components/bookings/PricingDetails.tsx`: "Customer response" row (`Accepted on <date>` or `Awaiting customer`) next to "Quote sent".
+- `src/components/bookings/BookingFilters.tsx`, `src/types/booking.types.ts`: "Customer accepted" list filter (`quoteAccepted=true`); `quote.acceptedAt` and `quoteStatus` types.
+- `src/components/bookings/BookingCard.tsx`, `src/components/common/StatusBadge.tsx`: QUOTE ACCEPTED badge on the list card when `quoteStatus === 'accepted'`.
+- Tests in `AwaitingQuote.test.tsx`. Needs backend PR cloudtruck-backend#34.
+
 ### 2026-12-17 — Booking detail: "Awaiting quote" in Payment Information, testable quote button
 
 #### Changed
