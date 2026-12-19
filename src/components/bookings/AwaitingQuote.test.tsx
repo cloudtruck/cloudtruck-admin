@@ -72,6 +72,11 @@ describe('awaiting quote display', () => {
     expect(screen.queryByText('QUOTE ACCEPTED')).toBeNull();
   });
 
+  it('BookingCard hides QUOTE ACCEPTED once the booking is cancelled', () => {
+    render(<BookingCard booking={makeBooking({ customerPrice: 45000, quoteStatus: 'accepted', status: 'cancelled' } as Partial<Booking>)} />);
+    expect(screen.queryByText('QUOTE ACCEPTED')).toBeNull();
+  });
+
   it('BookingFilters sets quoteAccepted when toggled on', () => {
     const onFiltersChange = vi.fn();
     render(<BookingFilters filters={{}} onFiltersChange={onFiltersChange} onClearFilters={vi.fn()} />);
