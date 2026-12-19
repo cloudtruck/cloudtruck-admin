@@ -78,7 +78,7 @@ export function BookingFilters({ filters, onFiltersChange, onClearFilters }: Boo
     filters.search ||
     filters.dateFrom ||
     filters.dateTo;
-  const hasAnyActiveFilters = hasActiveFilters || filters.awaitingQuote;
+  const hasAnyActiveFilters = hasActiveFilters || filters.awaitingQuote || filters.quoteAccepted;
 
   return (
     <div className="space-y-4 p-4 border rounded-lg bg-card">
@@ -96,6 +96,10 @@ export function BookingFilters({ filters, onFiltersChange, onClearFilters }: Boo
         <div className="flex items-center gap-2">
           <Checkbox id="awaiting-quote" checked={filters.awaitingQuote || false} onCheckedChange={(checked) => onFiltersChange({ ...filters, awaitingQuote: checked ? true : undefined })} />
           <Label htmlFor="awaiting-quote">Awaiting quote</Label>
+        </div>
+        <div className="flex items-center gap-2">
+          <Checkbox id="quote-accepted" checked={filters.quoteAccepted || false} onCheckedChange={(checked) => onFiltersChange({ ...filters, quoteAccepted: checked ? true : undefined })} />
+          <Label htmlFor="quote-accepted">Customer accepted</Label>
         </div>
         {/* Search */}
         <div className="space-y-2">

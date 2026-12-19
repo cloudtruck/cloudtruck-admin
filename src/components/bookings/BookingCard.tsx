@@ -38,6 +38,7 @@ export function BookingCard({ booking, onAssignDriver }: BookingCardProps) {
             <div className="flex flex-col items-end gap-1">
               <StatusBadge status={booking.status} type="booking" />
               {!booking.customerPrice && <StatusBadge status="awaiting-quote" type="booking" />}
+              {booking.quoteStatus === 'accepted' && ['created', 'under-review'].includes(booking.status) && <StatusBadge status="quote-accepted" type="booking" />}
             </div>
           </div>
 
