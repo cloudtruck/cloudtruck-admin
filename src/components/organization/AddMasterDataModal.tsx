@@ -47,12 +47,13 @@ export function AddMasterDataModal({
     key: '',
     description: '',
     capacityKg: '',
+    displayOrder: '',
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const resetForm = () => {
-    setFormData({ displayName: '', key: '', description: '', capacityKg: '' });
+    setFormData({ displayName: '', key: '', description: '', capacityKg: '', displayOrder: '' });
     setImageFile(null);
     setImagePreview(null);
   };
@@ -91,6 +92,9 @@ export function AddMasterDataModal({
       );
       data.append('description', formData.description);
       data.append('isActive', 'true');
+      if (category === 'truck-type' && formData.displayOrder !== '') {
+        data.append('displayOrder', formData.displayOrder);
+      }
       if (category === 'truck-type' && formData.capacityKg) {
         data.append('metadata', JSON.stringify({ capacityKg: Number(formData.capacityKg) }));
       }
@@ -180,6 +184,24 @@ export function AddMasterDataModal({
             />
             <p className="text-xs text-gray-500">Unique identifier for this item</p>
           </div>
+
+          {category === 'truck-type' && (
+            <div className="space-y-2">
+              <Label htmlFor="displayOrder">Position in booking flow</Label>
+              <Input
+                id="displayOrder"
+                type="number"
+                min={0}
+                step={1}
+                value={formData.displayOrder}
+                onChange={(e) => setFormData({ ...formData, displayOrder: e.target.value })}
+                placeholder="e.g., 1"
+              />
+              <p className="text-xs text-gray-500">
+                Order in the customer app truck list. Lower numbers show first.
+              </p>
+            </div>
+          )}
 
           {category === 'truck-type' && (
             <div className="space-y-2">

@@ -446,6 +446,10 @@ function TagChips({
             onEdit ? 'cursor-pointer hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-colors' : ''
           }`}
         >
+          {item.category === 'truck-type' && (
+            // eslint-disable-next-line @next/next/no-img-element -- remote CDN thumbnail, size is fixed
+            item.imageUrl ? <img src={item.imageUrl} alt="" className="h-6 w-9 object-contain" /> : <span className="h-6 w-9 rounded bg-gray-100" />
+          )}
           {item.displayName.toUpperCase()}
           {onEdit && (
             <Pencil className="h-2.5 w-2.5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
