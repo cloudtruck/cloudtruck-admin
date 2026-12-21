@@ -26,6 +26,7 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
     displayName: item.displayName || '',
     description: item.description || '',
     isActive: item.isActive !== false,
+    capacityKg: item.metadata?.capacityKg != null ? String(item.metadata.capacityKg) : '',
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(item.imageUrl || null);
@@ -36,6 +37,7 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
       displayName: item.displayName || '',
       description: item.description || '',
       isActive: item.isActive !== false,
+      capacityKg: item.metadata?.capacityKg != null ? String(item.metadata.capacityKg) : '',
     });
     setImagePreview(item.imageUrl || null);
     setImageFile(null);
@@ -66,6 +68,14 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
     data.append('displayName', formData.displayName);
     data.append('description', formData.description);
     data.append('isActive', String(formData.isActive));
+    if (item.category === 'truck-type') {
+      // Backend replaces metadata wholesale, so keep the other keys.
+      const { capacityKg: _old, ...rest } = item.metadata ?? {};
+      data.append(
+        'metadata',
+        JSON.stringify(formData.capacityKg ? { ...rest, capacityKg: Number(formData.capacityKg) } : rest)
+      );
+    }
     if (imageFile) {
       data.append('image', imageFile);
     }
@@ -134,6 +144,23 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
               required
             />
           </div>
+
+          {item.category === 'truck-type' && (
+            <div className="space-y-2">
+              <Label htmlFor="capacityKg">Capacity (kg)</Label>
+              <Input
+                id="capacityKg"
+                type="number"
+                min={1}
+                value={formData.capacityKg}
+                onChange={(e) => setFormData({ ...formData, capacityKg: e.target.value })}
+                placeholder="e.g., 7000"
+              />
+              <p className="text-xs text-gray-500">
+                Shown to customers. Per-km rate is set under Organization → Vehicle Rates.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>

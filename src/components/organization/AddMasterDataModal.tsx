@@ -46,12 +46,13 @@ export function AddMasterDataModal({
     displayName: '',
     key: '',
     description: '',
+    capacityKg: '',
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const resetForm = () => {
-    setFormData({ displayName: '', key: '', description: '' });
+    setFormData({ displayName: '', key: '', description: '', capacityKg: '' });
     setImageFile(null);
     setImagePreview(null);
   };
@@ -90,6 +91,9 @@ export function AddMasterDataModal({
       );
       data.append('description', formData.description);
       data.append('isActive', 'true');
+      if (category === 'truck-type' && formData.capacityKg) {
+        data.append('metadata', JSON.stringify({ capacityKg: Number(formData.capacityKg) }));
+      }
       if (imageFile) {
         data.append('image', imageFile);
       }
@@ -176,6 +180,23 @@ export function AddMasterDataModal({
             />
             <p className="text-xs text-gray-500">Unique identifier for this item</p>
           </div>
+
+          {category === 'truck-type' && (
+            <div className="space-y-2">
+              <Label htmlFor="capacityKg">Capacity (kg)</Label>
+              <Input
+                id="capacityKg"
+                type="number"
+                min={1}
+                value={formData.capacityKg}
+                onChange={(e) => setFormData({ ...formData, capacityKg: e.target.value })}
+                placeholder="e.g., 7000"
+              />
+              <p className="text-xs text-gray-500">
+                Shown to customers. Per-km rate is set under Organization → Vehicle Rates.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Description (optional)</Label>
