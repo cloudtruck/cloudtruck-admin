@@ -1492,20 +1492,9 @@ export default function IndentsPage() {
               <tr>
                 <Th className="w-28">Actions</Th>
                 <ThSearch label="Id" />
-                <ThSearch label="Branch" />
-                <Th>Lane Code</Th>
-                <Th>Is Adhoc Indent</Th>
-                <Th>Indent Type</Th>
-                <ThSearch label="Traffic" />
-                <ThSearch label="Customer" />
-                <ThSearch label="Source" />
-                <ThSearch label="Source Code" />
-                <ThSearch label="Destination" />
-                <Th>Destination Code</Th>
-                <Th>Truck Type</Th>
                 <th
                   className="bg-gray-50 border-b border-gray-200 select-none whitespace-nowrap"
-                  colSpan={3}
+                  colSpan={4}
                 >
                   <div className="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
                     Matched trucks
@@ -1517,11 +1506,25 @@ export default function IndentsPage() {
                     <div className="flex-1 px-2 py-1.5 text-[9px] font-semibold text-gray-500 uppercase tracking-wide border-r border-gray-200">
                       Market
                     </div>
-                    <div className="flex-1 px-2 py-1.5 text-[9px] font-semibold text-gray-500 uppercase tracking-wide">
+                    <div className="flex-1 px-2 py-1.5 text-[9px] font-semibold text-gray-500 uppercase tracking-wide border-r border-gray-200">
                       Bidding
+                    </div>
+                    <div className="flex-1 px-2 py-1.5 text-[9px] font-semibold text-gray-500 uppercase tracking-wide">
+                      Unloading
                     </div>
                   </div>
                 </th>
+                <ThSearch label="Source" />
+                <ThSearch label="Source Code" />
+                <ThSearch label="Destination" />
+                <Th>Destination Code</Th>
+                <ThSearch label="Branch" />
+                <Th>Lane Code</Th>
+                <Th>Is Adhoc Indent</Th>
+                <Th>Indent Type</Th>
+                <ThSearch label="Traffic" />
+                <ThSearch label="Customer" />
+                <Th>Truck Type</Th>
                 <Th>Indent date</Th>
                 <Th>TAT(hrs)</Th>
                 <ThSearch label="Created by" />
@@ -1596,6 +1599,95 @@ export default function IndentsPage() {
                       {b.bookingId?.slice(-6).toUpperCase() || '—'}
                     </Link>
                   </Td>
+
+                  {/* Matched trucks — Own / Market / Bidding / Unloading */}
+                  <td colSpan={4} className="px-0 py-2 border-b border-gray-100">
+                    <div className="flex divide-x divide-gray-200">
+                      {/* Own */}
+                      <button
+                        onClick={() => setTruckModalTarget({ booking: b, tab: 'own' })}
+                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-blue-50 transition-colors rounded-l"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-4 w-4 text-blue-500 shrink-0"
+                          fill="currentColor"
+                        >
+                          <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zm-.5 1.5 1.96 2.5H17V9.5h2.5zM6 18c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm13 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z" />
+                        </svg>
+                        <span className="text-xs font-medium text-gray-700">
+                          {ownCounts[b._id] ?? 0}
+                        </span>
+                      </button>
+                      {/* Market */}
+                      <button
+                        onClick={() => setTruckModalTarget({ booking: b, tab: 'market' })}
+                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-orange-50 transition-colors"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-4 w-4 text-orange-500 shrink-0"
+                          fill="currentColor"
+                        >
+                          <path d="M18 2H6L2 8h20L18 2zm-8 4 1-3h2l1 3H10zm-4 0 1.5-3H9L8 6H6zm8 0-1-3h1.5L16 6h-2zM2 9v11h9v-4h2v4h9V9H2zm14 7h-3v-3h3v3z" />
+                        </svg>
+                        <span className="text-xs font-medium text-gray-700">
+                          {marketCounts[b._id] ?? 0}
+                        </span>
+                      </button>
+                      {/* Bidding */}
+                      <button
+                        onClick={() => setTruckModalTarget({ booking: b, tab: 'bidding' })}
+                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-blue-50 transition-colors"
+                      >
+                        <span className="inline-flex items-center justify-center h-4 w-7 rounded-full border border-blue-500 text-[8px] font-bold text-blue-600 leading-none shrink-0">
+                          BID
+                        </span>
+                        <span className="text-xs font-medium text-gray-700">
+                          {b.interestedCount ?? b.interestedDrivers?.length ?? 0}
+                        </span>
+                      </button>
+                      {/* Unloading */}
+                      <button
+                        onClick={() => setTruckModalTarget({ booking: b, tab: 'unloading' })}
+                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-green-50 transition-colors rounded-r"
+                        title="Trucks currently unloading near pickup city"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-4 w-4 text-green-500 shrink-0"
+                          fill="currentColor"
+                        >
+                          <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L11 13.17V7h2v6.17l2.59-2.58L17 12l-5 5z" />
+                        </svg>
+                        <span className="text-xs font-medium text-gray-700">
+                          {unloadingCounts[b._id] ?? 0}
+                        </span>
+                      </button>
+                    </div>
+                  </td>
+
+                  {/* Source */}
+                  <Td>
+                    <span className="flex items-center gap-1">
+                      <span className="inline-block h-2 w-2 rounded-full bg-green-500 shrink-0" />
+                      {b.pickup?.city || '—'}
+                    </span>
+                  </Td>
+
+                  {/* Source Code */}
+                  <Td>{b.sourceCode || '—'}</Td>
+
+                  {/* Destination */}
+                  <Td>
+                    <span className="flex items-center gap-1">
+                      <span className="inline-block h-2 w-2 rounded-full bg-orange-500 shrink-0" />
+                      {b.drop?.city || '—'}
+                    </span>
+                  </Td>
+
+                  {/* Destination Code */}
+                  <Td>{b.destinationCode || '—'}</Td>
 
                   {/* Branch — using pickup city as branch */}
                   <Td>{b.pickup?.city || '—'}</Td>
@@ -1682,97 +1774,8 @@ export default function IndentsPage() {
                     )}
                   </Td>
 
-                  {/* Source */}
-                  <Td>
-                    <span className="flex items-center gap-1">
-                      <span className="inline-block h-2 w-2 rounded-full bg-green-500 shrink-0" />
-                      {b.pickup?.city || '—'}
-                    </span>
-                  </Td>
-
-                  {/* Source Code */}
-                  <Td>{b.sourceCode || '—'}</Td>
-
-                  {/* Destination */}
-                  <Td>
-                    <span className="flex items-center gap-1">
-                      <span className="inline-block h-2 w-2 rounded-full bg-orange-500 shrink-0" />
-                      {b.drop?.city || '—'}
-                    </span>
-                  </Td>
-
-                  {/* Destination Code */}
-                  <Td>{b.destinationCode || '—'}</Td>
-
                   {/* Truck Type */}
                   <Td>{b.truckTypeNeeded || '—'}</Td>
-
-                  {/* Matched trucks — Own / Market / Bidding / Unloading */}
-                  <td colSpan={3} className="px-0 py-2 border-b border-gray-100">
-                    <div className="flex divide-x divide-gray-200">
-                      {/* Own */}
-                      <button
-                        onClick={() => setTruckModalTarget({ booking: b, tab: 'own' })}
-                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-blue-50 transition-colors rounded-l"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="h-4 w-4 text-blue-500 shrink-0"
-                          fill="currentColor"
-                        >
-                          <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zm-.5 1.5 1.96 2.5H17V9.5h2.5zM6 18c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm13 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z" />
-                        </svg>
-                        <span className="text-xs font-medium text-gray-700">
-                          {ownCounts[b._id] ?? 0}
-                        </span>
-                      </button>
-                      {/* Market */}
-                      <button
-                        onClick={() => setTruckModalTarget({ booking: b, tab: 'market' })}
-                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-orange-50 transition-colors"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="h-4 w-4 text-orange-500 shrink-0"
-                          fill="currentColor"
-                        >
-                          <path d="M18 2H6L2 8h20L18 2zm-8 4 1-3h2l1 3H10zm-4 0 1.5-3H9L8 6H6zm8 0-1-3h1.5L16 6h-2zM2 9v11h9v-4h2v4h9V9H2zm14 7h-3v-3h3v3z" />
-                        </svg>
-                        <span className="text-xs font-medium text-gray-700">
-                          {marketCounts[b._id] ?? 0}
-                        </span>
-                      </button>
-                      {/* Bidding */}
-                      <button
-                        onClick={() => setTruckModalTarget({ booking: b, tab: 'bidding' })}
-                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-blue-50 transition-colors"
-                      >
-                        <span className="inline-flex items-center justify-center h-4 w-7 rounded-full border border-blue-500 text-[8px] font-bold text-blue-600 leading-none shrink-0">
-                          BID
-                        </span>
-                        <span className="text-xs font-medium text-gray-700">
-                          {b.interestedCount ?? b.interestedDrivers?.length ?? 0}
-                        </span>
-                      </button>
-                      {/* Unloading */}
-                      <button
-                        onClick={() => setTruckModalTarget({ booking: b, tab: 'unloading' })}
-                        className="flex-1 flex items-center gap-1.5 px-2 py-0.5 min-w-[52px] hover:bg-green-50 transition-colors rounded-r"
-                        title="Trucks currently unloading near pickup city"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          className="h-4 w-4 text-green-500 shrink-0"
-                          fill="currentColor"
-                        >
-                          <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L11 13.17V7h2v6.17l2.59-2.58L17 12l-5 5z" />
-                        </svg>
-                        <span className="text-xs font-medium text-gray-700">
-                          {unloadingCounts[b._id] ?? 0}
-                        </span>
-                      </button>
-                    </div>
-                  </td>
 
                   {/* Indent date */}
                   <Td>{fmtDate(b.createdAt)}</Td>
