@@ -41,19 +41,21 @@ export function AddMasterDataModal({
     if (!v) resetForm();
   };
   const [saving, setSaving] = useState(false);
-  const { createItem } = useMasterData(category);
+  // Inactive items still hold a position, so include them when picking the next one.
+  const { data: existing, createItem } = useMasterData(category, { includeInactive: true });
   const [formData, setFormData] = useState({
     displayName: '',
     key: '',
     description: '',
     capacityKg: '',
-    displayOrder: '',
+    displayOrder: null as string | null, // null = untouched, falls back to nextPosition
   });
+  const nextPosition = String(existing.reduce((max, i) => Math.max(max, i.displayOrder ?? 0), 0) + 1);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const resetForm = () => {
-    setFormData({ displayName: '', key: '', description: '', capacityKg: '', displayOrder: '' });
+    setFormData({ displayName: '', key: '', description: '', capacityKg: '', displayOrder: null });
     setImageFile(null);
     setImagePreview(null);
   };
@@ -92,8 +94,8 @@ export function AddMasterDataModal({
       );
       data.append('description', formData.description);
       data.append('isActive', 'true');
-      if (category === 'truck-type' && formData.displayOrder !== '') {
-        data.append('displayOrder', formData.displayOrder);
+      if (category === 'truck-type') {
+        data.append('displayOrder', formData.displayOrder || nextPosition);
       }
       if (category === 'truck-type' && formData.capacityKg) {
         data.append('metadata', JSON.stringify({ capacityKg: Number(formData.capacityKg) }));
@@ -193,10 +195,9 @@ export function AddMasterDataModal({
                 type="number"
                 min={0}
                 step={1}
-                value={formData.displayOrder}
+                value={formData.displayOrder ?? nextPosition}
                 onChange={(e) => setFormData({ ...formData, displayOrder: e.target.value })}
-                placeholder="e.g., 1"
-              />
+                              />
               <p className="text-xs text-gray-500">
                 Order in the customer app truck list. Lower numbers show first.
               </p>
