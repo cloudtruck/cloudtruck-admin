@@ -27,6 +27,7 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
     description: item.description || '',
     isActive: item.isActive !== false,
     capacityKg: item.metadata?.capacityKg != null ? String(item.metadata.capacityKg) : '',
+    displayOrder: String(item.displayOrder ?? 0),
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(item.imageUrl || null);
@@ -38,6 +39,7 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
       description: item.description || '',
       isActive: item.isActive !== false,
       capacityKg: item.metadata?.capacityKg != null ? String(item.metadata.capacityKg) : '',
+    displayOrder: String(item.displayOrder ?? 0),
     });
     setImagePreview(item.imageUrl || null);
     setImageFile(null);
@@ -69,6 +71,7 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
     data.append('description', formData.description);
     data.append('isActive', String(formData.isActive));
     if (item.category === 'truck-type') {
+      if (formData.displayOrder !== '') data.append('displayOrder', formData.displayOrder);
       // Backend replaces metadata wholesale, so keep the other keys.
       const { capacityKg: _old, ...rest } = item.metadata ?? {};
       data.append(
@@ -144,6 +147,24 @@ export function EditMasterDataModal({ item, open, onCloseAction }: EditMasterDat
               required
             />
           </div>
+
+          {item.category === 'truck-type' && (
+            <div className="space-y-2">
+              <Label htmlFor="displayOrder">Position in booking flow</Label>
+              <Input
+                id="displayOrder"
+                type="number"
+                min={0}
+                step={1}
+                value={formData.displayOrder}
+                onChange={(e) => setFormData({ ...formData, displayOrder: e.target.value })}
+                placeholder="e.g., 1"
+              />
+              <p className="text-xs text-gray-500">
+                Order in the customer app truck list. Lower numbers show first.
+              </p>
+            </div>
+          )}
 
           {item.category === 'truck-type' && (
             <div className="space-y-2">
