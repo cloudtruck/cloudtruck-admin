@@ -27,6 +27,7 @@ export interface Customer {
 
   // Extended profile fields
   pan?: string;
+  panVerified?: boolean;
   transporter?: string;
   customerType?: string;
   podType?: string;

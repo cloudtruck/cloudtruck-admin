@@ -1,5 +1,10 @@
 # Changelog
 
+### 2026-12-22 — Warning before changing a verified PAN
+
+#### Added
+- Customer detail page: changing or removing a verified PAN asks for confirmation first. `InlineField` moved to `src/components/customers/InlineField.tsx` (+ test) and now shows the server's message when a save fails.
+
 ### 2026-12-19 — Customer quote acceptance in the CRM
 
 #### Added

@@ -6,6 +6,10 @@ import { toast } from 'sonner';
 import type { Customer } from '@/types';
 import { Pencil, Trash2, Plus, Inbox, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { InlineField } from '@/components/customers/InlineField';
+
+const PAN_VERIFIED_WARNING =
+  'This PAN is verified. Changing or removing it removes the verification. The customer can then verify again, which is a paid check.';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -20,73 +24,6 @@ function fmtDate(ts?: string) {
     month: 'short',
     year: '2-digit',
   });
-}
-
-function InlineField({
-  label,
-  value,
-  onSave,
-}: {
-  label: string;
-  value?: string | null;
-  onSave?: (v: string) => Promise<void>;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [val, setVal] = useState(value || '');
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    if (!onSave) return;
-    setSaving(true);
-    try {
-      await onSave(val);
-      setEditing(false);
-    } catch {
-      toast.error('Failed to save');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="min-w-0 overflow-hidden">
-      <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5 truncate">
-        {label}
-      </p>
-      {editing ? (
-        <div className="flex items-center gap-1">
-          <input
-            autoFocus
-            value={val}
-            onChange={(e) => setVal(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="border border-blue-400 rounded px-1.5 py-0.5 text-sm outline-none w-28"
-          />
-          <button
-            onClick={save}
-            disabled={saving}
-            className="text-[10px] text-blue-600 font-medium"
-          >
-            {saving ? '...' : 'Save'}
-          </button>
-          <button onClick={() => setEditing(false)} className="text-[10px] text-gray-400">
-            ✕
-          </button>
-        </div>
-      ) : (
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-sm text-gray-800 truncate" title={value || undefined}>
-            {value || '—'}
-          </span>
-          {onSave && (
-            <button onClick={() => setEditing(true)} className="text-blue-400 hover:text-blue-600">
-              <Pencil className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
 }
 
 // ─── Tab content components ────────────────────────────────────────────────────
@@ -976,7 +913,12 @@ export default function CustomerDetailPage({ params }: Props) {
 
         {/* Info grid row 1 */}
         <div className="grid grid-cols-6 gap-x-8 gap-y-3 mb-3">
-          <InlineField label="PAN" value={customer.pan} onSave={(v) => saveField('pan', v)} />
+          <InlineField
+            label="PAN"
+            value={customer.pan}
+            onSave={(v) => saveField('pan', v)}
+            warning={customer.panVerified ? PAN_VERIFIED_WARNING : undefined}
+          />
           <InlineField
             label="GSTIN"
             value={customer.gstNumber}
