@@ -1,5 +1,6 @@
 'use client';
 
+import { PanAutofill } from '@/components/common/PanAutofill';
 import { useState } from 'react';
 import {
   Dialog,
@@ -123,6 +124,8 @@ export function AddSupplierModal({ onSuccess }: AddSupplierModalProps) {
                   maxLength={15}
                 />
               </div>
+
+              <PanAutofill className="col-span-2" gstin={form.gstin} pan={form.panNumber} onFill={(pan) => set('panNumber', pan)} />
 
               <div className="space-y-2">
                 <Label htmlFor="aadharNumber">Aadhaar Number</Label>

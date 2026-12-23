@@ -1,5 +1,6 @@
 'use client';
 
+import { PanAutofill } from '@/components/common/PanAutofill';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { AddBranchModal } from '@/components/organization/AddBranchModal';
@@ -256,6 +257,7 @@ function AddAddressModal({
               />
             </div>
           ))}
+          <PanAutofill className="col-span-2" gstin={form.gstin} pan={form.pan} onFill={(pan) => set('pan', pan)} />
         </div>
         <div className="px-6 py-3 border-t flex justify-end gap-2">
           <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>

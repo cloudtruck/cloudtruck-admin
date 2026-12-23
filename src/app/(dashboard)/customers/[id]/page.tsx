@@ -1,5 +1,6 @@
 'use client';
 
+import { PanAutofill } from '@/components/common/PanAutofill';
 import { use, useState, useEffect, useCallback } from 'react';
 import { customerApi, bookingApi } from '@/lib/api';
 import { toast } from 'sonner';
@@ -974,9 +975,17 @@ export default function CustomerDetailPage({ params }: Props) {
           </div>
         </div>
 
+        <PanAutofill
+          className="mb-3"
+          gstin={customer.gstNumber}
+          pan={customer.pan}
+          onFill={(pan) => saveField('pan', pan).catch(() => toast.error('Failed to save PAN'))}
+        />
+
         {/* Info grid row 1 */}
         <div className="grid grid-cols-6 gap-x-8 gap-y-3 mb-3">
-          <InlineField label="PAN" value={customer.pan} onSave={(v) => saveField('pan', v)} />
+          {/* key: InlineField copies the value once, so remount it after an autofill */}
+          <InlineField key={`pan-${customer.pan}`} label="PAN" value={customer.pan} onSave={(v) => saveField('pan', v)} />
           <InlineField
             label="GSTIN"
             value={customer.gstNumber}

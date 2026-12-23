@@ -1,5 +1,6 @@
 'use client';
 
+import { PanAutofill } from '@/components/common/PanAutofill';
 import { useState, useEffect } from 'react';
 import { customerApi } from '@/lib/api';
 import { toast } from 'sonner';
@@ -371,6 +372,7 @@ export default function CustomersPage() {
                 onChange={(e) => setForm({ ...form, pan: e.target.value.toUpperCase() })}
               />
             </div>
+            <PanAutofill gstin={form.gstin} pan={form.pan} onFill={(pan) => setForm((f) => ({ ...f, pan }))} />
             {/* Type + Payment Terms */}
             <div className="grid grid-cols-2 gap-3">
               <Select value={form.type} onValueChange={(val) => setForm({ ...form, type: val })}>

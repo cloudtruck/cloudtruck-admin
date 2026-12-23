@@ -1,5 +1,11 @@
 # Changelog
 
+### 2026-12-23 — Autofill PAN from GSTIN
+
+#### Added
+- `src/components/common/PanAutofill.tsx` (+ test): button that fills the PAN from the GSTIN, warning first if a different PAN is there. Used on customer detail and create, supplier add and edit, organization address add and edit, and organization settings.
+- Organization settings: PAN Number field.
+
 ### 2026-12-19 — Customer quote acceptance in the CRM
 
 #### Added
