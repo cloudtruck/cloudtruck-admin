@@ -110,6 +110,7 @@ export interface OrganizationSettings {
   _id: string;
   companyName: string;
   gstNumber?: string;
+  panNumber?: string;
   bookingSeriesPrefix: string;
   podMandatory: boolean;
   advancePaymentPercentage: number;

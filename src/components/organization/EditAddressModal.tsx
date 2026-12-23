@@ -1,5 +1,6 @@
 'use client';
 
+import { PanAutofill } from '@/components/common/PanAutofill';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -129,6 +130,8 @@ export function EditAddressModal({ address, open, onClose, onSave }: EditAddress
               />
             </div>
           </div>
+
+          <PanAutofill gstin={formData.gstin} pan={formData.pan} onFill={(pan) => setFormData((f) => ({ ...f, pan }))} />
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>

@@ -1,5 +1,6 @@
 'use client';
 
+import { PanAutofill } from '@/components/common/PanAutofill';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -164,6 +165,8 @@ export function EditSupplierModal({ supplier, open, onClose, onSuccess }: EditSu
                 maxLength={10}
               />
             </div>
+
+            <PanAutofill className="col-span-2" gstin={form.gstin} pan={form.panNumber} onFill={(pan) => set('panNumber', pan)} />
 
             <div className="space-y-2">
               <Label htmlFor="aadharNumber">Aadhaar Number</Label>

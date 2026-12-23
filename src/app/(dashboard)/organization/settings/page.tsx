@@ -1,5 +1,6 @@
 'use client';
 
+import { PanAutofill } from '@/components/common/PanAutofill';
 import { useState, useEffect } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 type SettingsFormState = {
   companyName: string;
   gstNumber: string;
+  panNumber: string;
   bookingSeriesPrefix: string;
   advancePaymentPercentage: number;
   podMandatory: boolean;
@@ -41,6 +43,7 @@ export default function OrganizationSettingsPage() {
   const [localSettings, setLocalSettings] = useState<SettingsFormState>({
     companyName: '',
     gstNumber: '',
+    panNumber: '',
     bookingSeriesPrefix: '',
     advancePaymentPercentage: 30,
     podMandatory: false,
@@ -58,6 +61,7 @@ export default function OrganizationSettingsPage() {
       const newSettings: SettingsFormState = {
         companyName: settings.companyName || '',
         gstNumber: settings.gstNumber || '',
+        panNumber: settings.panNumber || '',
         bookingSeriesPrefix: settings.bookingSeriesPrefix || '',
         advancePaymentPercentage: settings.advancePaymentPercentage || 30,
         podMandatory: settings.podMandatory || false,
@@ -77,6 +81,7 @@ export default function OrganizationSettingsPage() {
     const success = await updateCompanyInfo({
       companyName: localSettings.companyName,
       gstNumber: localSettings.gstNumber,
+      panNumber: localSettings.panNumber,
     });
     if (success) {
       setLastSavedSettings((prev) =>
@@ -85,6 +90,7 @@ export default function OrganizationSettingsPage() {
               ...prev,
               companyName: localSettings.companyName,
               gstNumber: localSettings.gstNumber,
+              panNumber: localSettings.panNumber,
             }
           : prev
       );
@@ -157,7 +163,8 @@ export default function OrganizationSettingsPage() {
   const isCompanyDirty = Boolean(
     lastSavedSettings &&
       (localSettings.companyName !== lastSavedSettings.companyName ||
-        localSettings.gstNumber !== lastSavedSettings.gstNumber)
+        localSettings.gstNumber !== lastSavedSettings.gstNumber ||
+        localSettings.panNumber !== lastSavedSettings.panNumber)
   );
   const isBookingDirty = Boolean(
     lastSavedSettings &&
@@ -250,6 +257,23 @@ export default function OrganizationSettingsPage() {
                   onChange={(e) => 
                     setLocalSettings({ ...localSettings, gstNumber: e.target.value })
                   }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="panNumber">PAN Number</Label>
+                <Input
+                  id="panNumber"
+                  value={localSettings.panNumber}
+                  maxLength={10}
+                  onChange={(e) =>
+                    setLocalSettings({ ...localSettings, panNumber: e.target.value.toUpperCase() })
+                  }
+                />
+                <PanAutofill
+                  gstin={localSettings.gstNumber}
+                  pan={localSettings.panNumber}
+                  onFill={(panNumber) => setLocalSettings((prev) => ({ ...prev, panNumber }))}
                 />
               </div>
             </div>
