@@ -1,5 +1,13 @@
 # Changelog
 
+### 2026-12-23 — Customer detail: PAN autofill moved under the PAN field
+
+#### Changed
+- `src/app/(dashboard)/customers/[id]/page.tsx`: `PanAutofill` now sits directly under the PAN input, inside the same grid cell, instead of in its own row above the info grid. Layout only; the component's behavior and its warning before replacing a PAN are unchanged.
+
+#### Added
+- `src/components/common/PanAutofill.test.tsx`: covers `panFromGstin`, hidden states, autofill click, and the replace-PAN warning.
+
 ### 2026-12-23 — Autofill PAN from GSTIN
 
 #### Added
